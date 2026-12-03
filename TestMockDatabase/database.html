@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Database & Mock Data Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.5); border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.8); }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 h-full flex flex-col antialiased transition-colors duration-200">
+
+
+
+    <!-- Header / Navbar -->
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                <i class="fa-solid fa-database text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-tight">MockBase <span class="text-indigo-600 dark:text-indigo-400 font-medium text-xs px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 ml-1">v2.0</span></h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Advanced Test Database & Mock Data Generator</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button onclick="toggleDarkMode()" class="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Toggle Theme">
+                <i id="theme-icon" class="fa-solid fa-moon"></i>
+            </button>
+            <button onclick="openTemplateModal()" class="hidden sm:inline-flex items-center space-x-2 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-folder-open text-indigo-500"></i>
+                <span>Presets</span>
+            </button>
+            <button onclick="generateData()" class="inline-flex items-center space-x-2 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Generate Data</span>
+            </button>
+        </div>
+    </header>
+
+
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Left Sidebar: Schema Configuration -->
+        <aside class="w-full lg:w-96 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col z-20 shadow-sm">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Schema & Table Config</span>
+                <div class="flex items-center space-x-2">
+                    <button onclick="loadPreset('ecommerce')" class="text-[11px] font-medium px-2 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 rounded transition">E-Comm</button>
+                    <button onclick="loadPreset('blog')" class="text-[11px] font-medium px-2 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 rounded transition">Blog</button>
+                    <button onclick="loadPreset('saas')" class="text-[11px] font-medium px-2 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 rounded transition">SaaS</button>
+                </div>
+            </div>
+
+
+
+            <!-- Table Meta & Row Count -->
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/50 dark:bg-slate-900/50">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Table Name</label>
+                    <input type="text" id="tableName" value="users" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                </div>
+                <div class="flex space-x-3">
+                    <div class="flex-1">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Rows to Generate</label>
+                        <input type="number" id="rowCount" value="25" min="1" max="1000" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                    </div>
+                    <div class="w-32">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Seed (Optional)</label>
+                        <input type="number" id="seedInput" placeholder="Random" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono">
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- Column List Header -->
+            <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-100/70 dark:bg-slate-800/50">
+                <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Columns (<span id="columnCount">0</span>)</span>
+                <button onclick="addColumn()" class="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 font-semibold flex items-center space-x-1">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <span>Add Column</span>
+                </button>
+            </div>
+
+
+
+            <!-- Column Builder List -->
+            <div id="columnList" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5">
+                <!-- Columns dynamically injected here -->
+            </div>
+
+
+
+            <!-- Sidebar Footer Actions -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <button onclick="generateData()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium text-sm shadow-lg shadow-indigo-600/25 transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>Regenerate Mock Data</span>
+                </button>
+            </div>
+        </aside>
+
+
+
+        <!-- Right Main Content: Preview & Export Tabs -->
+        <main class="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
+            
+            <!-- Tab Navigation & Quick Controls -->
+            <div class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+                    <button onclick="switchTab('table')" id="tab-btn-table" class="px-4 py-1.5 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+                        <i class="fa-solid fa-table mr-1.5 text-indigo-500"></i> Interactive Table
+                    </button>
+                    <button onclick="switchTab('sql')" id="tab-btn-sql" class="px-4 py-1.5 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-code mr-1.5 text-emerald-500"></i> SQL Export
+                    </button>
+                    <button onclick="switchTab('json')" id="tab-btn-json" class="px-4 py-1.5 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-brackets-curly mr-1.5 text-amber-500"></i> JSON / CSV
+                    </button>
+                </div>
+
+
+
+                <!-- Export / Copy Tools -->
+                <div class="flex items-center space-x-3">
+                    <div id="sqlDialectContainer" class="hidden items-center space-x-2">
+                        <span class="text-xs text-slate-500">Dialect:</span>
+                        <select id="sqlDialect" onchange="updateSQLExport()" class="text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5 font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="postgresql">PostgreSQL</option>
+                            <option value="mysql">MySQL</option>
+                            <option value="sqlite">SQLite</option>
+                        </select>
+                    </div>
+                    <button onclick="copyCurrentOutput()" class="inline-flex items-center space-x-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i class="fa-regular fa-copy text-slate-500"></i>
+                        <span>Copy</span>
+                    </button>
+                    <button onclick="downloadCurrentOutput()" class="inline-flex items-center space-x-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow transition">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download</span>
+                    </button>
+                </div>
+            </div>
+
+
+
+            <!-- Tab Content Area -->
+            <div class="flex-1 overflow-hidden relative flex flex-col">
+                
+                <!-- Tab 1: Interactive Table Preview -->
+                <div id="tab-content-table" class="flex-1 flex flex-col overflow-hidden p-6">
+                    <!-- Table Toolbar (Search / Filters) -->
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="relative flex-1 max-w-sm">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="tableSearch" oninput="filterTableData()" placeholder="Filter records..." class="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">
+                            Showing <span id="recordCountDisplay" class="font-semibold text-slate-900 dark:text-white">0</span> records
+                        </div>
+                    </div>
+
+
+
+                    <!-- Table Container -->
+                    <div class="flex-1 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex flex-col">
+                        <div class="flex-1 overflow-auto custom-scrollbar">
+                            <table class="w-full text-left border-collapse">
+                                <thead id="previewTableHead" class="bg-slate-50 dark:bg-slate-800/80 sticky top-0 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                    <!-- Dynamic Headers -->
+                                </thead>
+                                <tbody id="previewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs font-mono">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Tab 2: SQL Export -->
+                <div id="tab-content-sql" class="flex-1 hidden p-6 overflow-hidden flex flex-col">
+                    <div class="flex-1 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-900 text-slate-100 shadow-inner overflow-hidden flex flex-col">
+                        <div class="px-4 py-2.5 bg-slate-800/80 border-b border-slate-700/50 flex items-center justify-between text-xs font-mono text-slate-400">
+                            <span id="sqlCodeTitle">schema_and_inserts.sql</span>
+                            <span id="sqlRowCountInfo" class="text-[11px] bg-slate-700/50 px-2 py-0.5 rounded">SQL DDL + DML</span>
+                        </div>
+                        <div class="flex-1 overflow-auto p-4 custom-scrollbar">
+                            <pre id="sqlCodeOutput" class="text-xs font-mono text-emerald-400 leading-relaxed"></pre>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Tab 3: JSON & CSV Export -->
+                <div id="tab-content-json" class="flex-1 hidden p-6 overflow-hidden flex flex-col space-y-4">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="switchJsonSubTab('json')" id="subtab-json" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition">JSON Format</button>
+                        <button onclick="switchJsonSubTab('csv')" id="subtab-csv" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">CSV Format</button>
+                    </div>
+                    <div class="flex-1 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-900 text-slate-100 shadow-inner overflow-hidden flex flex-col">
+                        <div class="px-4 py-2.5 bg-slate-800/80 border-b border-slate-700/50 flex items-center justify-between text-xs font-mono text-slate-400">
+                            <span id="exportCodeTitle">dataset.json</span>
+                            <span id="exportFormatInfo" class="text-[11px] bg-slate-700/50 px-2 py-0.5 rounded">Array of Objects</span>
+                        </div>
+                        <div class="flex-1 overflow-auto p-4 custom-scrollbar">
+                            <pre id="exportCodeOutput" class="text-xs font-mono text-amber-300 leading-relaxed"></pre>
+                        </div>
+                    </div>
+                </div>
+
+
+
+            </div>
+        </main>
+    </div>
+
+
+
+    <!-- Presets Modal -->
+    <div id="templateModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center space-x-2">
+                    <i class="fa-solid fa-folder-open text-indigo-500"></i>
+                    <span>Choose a Mock Database Preset</span>
+                </h3>
+                <button onclick="closeTemplateModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div onclick="loadPreset('ecommerce'); closeTemplateModal();" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/50 cursor-pointer transition group">
+                    <div class="h-8 w-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                    </div>
+                    <h4 class="font-semibold text-sm mb-1">E-Commerce Users</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Users with names, emails, avatars, country, status, and registration dates.</p>
+                </div>
+                <div onclick="loadPreset('blog'); closeTemplateModal();" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/50 cursor-pointer transition group">
+                    <div class="h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-newspaper"></i>
+                    </div>
+                    <h4 class="font-semibold text-sm mb-1">Blog Posts & Comments</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Titles, rich body text, view counts, slugs, categories, and author IDs.</p>
+                </div>
+                <div onclick="loadPreset('saas'); closeTemplateModal();" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/50 cursor-pointer transition group">
+                    <div class="h-8 w-8 rounded-lg bg-violet-500/10 text-violet-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-cloud"></i>
+                    </div>
+                    <h4 class="font-semibold text-sm mb-1">SaaS Subscriptions</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Company names, subscription plans, MRR, renewal dates, and active flags.</p>
+                </div>
+                <div onclick="loadPreset('finance'); closeTemplateModal();" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/50 cursor-pointer transition group">
+                    <div class="h-8 w-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <h4 class="font-semibold text-sm mb-1">Financial Transactions</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Transaction IDs, amounts, currencies, payment gateways, and status.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs font-semibold">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toastMessage">Action completed successfully</span>
+    </div>
+
+
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Mock Data Generator Engine & State
+        let currentColumns = [];
+        let generatedData = [];
+        let currentTab = 'table';
+        let currentJsonSubTab = 'json';
+
+
+
+        // Predefined Generators and Libraries
+        const FIRST_NAMES = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Sam', 'Chris', 'Pat', 'Riley', 'Avery', 'Dakota', 'Reese', 'Logan', 'Cameron', 'Skyler', 'Jesse', 'Kendall', 'Harper', 'Quinn', 'Rowan', 'Peyton'];
+        const LAST_NAMES = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin'];
+        const CITIES = ['New York', 'San Francisco', 'London', 'Berlin', 'Tokyo', 'Sydney', 'Toronto', 'Paris', 'Amsterdam', 'Singapore', 'Austin', 'Seattle', 'Barcelona', 'Stockholm', 'Dublin'];
+        const COUNTRIES = ['United States', 'United Kingdom', 'Germany', 'Japan', 'Australia', 'Canada', 'France', 'Netherlands', 'Singapore', 'Spain'];
+        const COMPANIES = ['Acme Corp', 'Globex Industries', 'Initech', 'Stark Enterprises', 'Wayne Tech', 'Cyberdyne Systems', 'Massive Dynamic', 'Soylent Corp', 'Hooli', 'Pied Piper', 'Nakatomi Trading', 'Umbrella Corp'];
+        const WORDS = ['enterprise', 'scalable', 'cloud', 'native', 'synergy', 'paradigm', 'blockchain', 'AI', 'machine', 'learning', 'pipeline', 'microservices', 'container', 'deployment', 'latency', 'throughput', 'architecture', 'distributed', 'agile', 'workflow'];
+        const CATEGORIES = ['Technology', 'Finance', 'Design', 'Marketing', 'Security', 'Engineering', 'Operations', 'Leadership'];
+        const DOMAINS = ['gmail.com', 'yahoo.com', 'example.com', 'company.org', 'tech.io', 'netcorp.net', 'startup.co'];
+
+
+
+        // Presets Configuration
+        const PRESETS = {
+            ecommerce: {
+                tableName: 'users',
+                columns: [
+                    { name: 'id', type: 'increment' },
+                    { name: 'first_name', type: 'first_name' },
+                    { name: 'last_name', type: 'last_name' },
+                    { name: 'email', type: 'email' },
+                    { name: 'city', type: 'city' },
+                    { name: 'country', type: 'country' },
+                    { name: 'is_active', type: 'boolean' },
+                    { name: 'created_at', type: 'timestamp' }
+                ]
+            },
+            blog: {
+                tableName: 'posts',
+                columns: [
+                    { name: 'id', type: 'increment' },
+                    { name: 'title', type: 'sentence' },
+                    { name: 'slug', type: 'slug' },
+                    { name: 'category', type: 'category' },
+                    { name: 'views', type: 'number', min: 100, max: 50000 },
+                    { name: 'author_id', type: 'number', min: 1, max: 20 },
+                    { name: 'published_at', type: 'timestamp' }
+                ]
+            },
+            saas: {
+                tableName: 'subscriptions',
+                columns: [
+                    { name: 'id', type: 'uuid' },
+                    { name: 'company_name', type: 'company' },
+                    { name: 'plan_tier', type: 'plan' },
+                    { name: 'mrr_usd', type: 'currency', min: 49, max: 999 },
+                    { name: 'seats', type: 'number', min: 5, max: 250 },
+                    { name: 'renewal_date', type: 'date' }
+                ]
+            },
+            finance: {
+                tableName: 'transactions',
+                columns: [
+                    { name: 'txn_id', type: 'uuid' },
+                    { name: 'account_id', type: 'number', min: 1000, max: 9999 },
+                    { name: 'amount', type: 'currency', min: 10, max: 5000 },
+                    { name: 'currency', type: 'currency_code' },
+                    { name: 'status', type: 'txn_status' },
+                    { name: 'timestamp', type: 'timestamp' }
+                ]
+            }
+        };
+
+
+
+        // Initialize App on Load
+        window.onload = function() {
+            loadPreset('ecommerce');
+            // Check user color scheme preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon();
+            }
+        };
+
+
+
+        // Theme Toggle
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            updateThemeIcon();
+        }
+
+
+
+        function updateThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const icon = document.getElementById('theme-icon');
+            if (isDark) {
+                icon.className = 'fa-solid fa-sun';
+            } else {
+                icon.className = 'fa-solid fa-moon';
+            }
+        }
+
+
+
+        // Modal Controllers
+        function openTemplateModal() {
+            document.getElementById('templateModal').classList.remove('hidden');
+        }
+        function closeTemplateModal() {
+            document.getElementById('templateModal').classList.add('hidden');
+        }
+
+
+
+        // Load Preset Schema
+        function loadPreset(presetKey) {
+            const preset = PRESETS[presetKey];
+            if (!preset) return;
+            document.getElementById('tableName').value = preset.tableName;
+            currentColumns = JSON.parse(JSON.stringify(preset.columns));
+            renderColumns();
+            generateData();
+            showToast(`Loaded "${presetKey}" preset`);
+        }
+
+
+
+        // Render Column Builder UI
+        function renderColumns() {
+            const container = document.getElementById('columnList');
+            container.innerHTML = '';
+            document.getElementById('columnCount').textContent = currentColumns.length;
+
+
+
+            currentColumns.forEach((col, index) => {
+                const item = document.createElement('div');
+                item.className = 'p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/80 space-y-2 shadow-xs';
+                item.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <input type="text" value="${col.name}" onchange="updateColumn(${index}, 'name', this.value)" placeholder="Column Name" class="flex-1 px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <select onchange="updateColumn(${index}, 'type', this.value); renderColumns();" class="w-32 px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="increment" ${col.type==='increment'?'selected':''}>Auto ID</option>
+                            <option value="uuid" ${col.type==='uuid'?'selected':''}>UUID</option>
+                            <option value="first_name" ${col.type==='first_name'?'selected':''}>First Name</option>
+                            <option value="last_name" ${col.type==='last_name'?'selected':''}>Last Name</option>
+                            <option value="email" ${col.type==='email'?'selected':''}>Email</option>
+                            <option value="city" ${col.type==='city'?'selected':''}>City</option>
+                            <option value="country" ${col.type==='country'?'selected':''}>Country</option>
+                            <option value="company" ${col.type==='company'?'selected':''}>Company</option>
+                            <option value="number" ${col.type==='number'?'selected':''}>Number</option>
+                            <option value="currency" ${col.type==='currency'?'selected':''}>Currency ($)</option>
+                            <option value="sentence" ${col.type==='sentence'?'selected':''}>Sentence</option>
+                            <option value="slug" ${col.type==='slug'?'selected':''}>Slug</option>
+                            <option value="category" ${col.type==='category'?'selected':''}>Category</option>
+                            <option value="boolean" ${col.type==='boolean'?'selected':''}>Boolean</option>
+                            <option value="date" ${col.type==='date'?'selected':''}>Date</option>
+                            <option value="timestamp" ${col.type==='timestamp'?'selected':''}>Timestamp</option>
+                            <option value="plan" ${col.type==='plan'?'selected':''}>SaaS Plan</option>
+                            <option value="currency_code" ${col.type==='currency_code'?'selected':''}>Curr Code</option>
+                            <option value="txn_status" ${col.type==='txn_status'?'selected':''}>Txn Status</option>
+                        </select>
+                        <button onclick="removeColumn(${index})" class="p-1 text-slate-400 hover:text-rose-500 transition" title="Delete Column">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+
+
+        function addColumn() {
+            currentColumns.push({ name: `field_${currentColumns.length + 1}`, type: 'first_name' });
+            renderColumns();
+            generateData();
+        }
+
+
+
+        function updateColumn(index, field, value) {
+            currentColumns[index][field] = value;
+        }
+
+
+
+        function removeColumn(index) {
+            if (currentColumns.length <= 1) {
+                showToast('Table must have at least one column', 'error');
+                return;
+            }
+            currentColumns.splice(index, 1);
+            renderColumns();
+            generateData();
+        }
+
+
+
+        // Mock Value Generators
+        function getRandomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+
+
+        function generateValue(col, index) {
+            switch(col.type) {
+                case 'increment': return index + 1;
+                case 'uuid': return generateUUID();
+                case 'first_name': return getRandomItem(FIRST_NAMES);
+                case 'last_name': return getRandomItem(LAST_NAMES);
+                case 'email': 
+                    const fn = getRandomItem(FIRST_NAMES).toLowerCase();
+                    const ln = getRandomItem(LAST_NAMES).toLowerCase();
+                    return `${fn}.${ln}@${getRandomItem(DOMAINS)}`;
+                case 'city': return getRandomItem(CITIES);
+                case 'country': return getRandomItem(COUNTRIES);
+                case 'company': return getRandomItem(COMPANIES);
+                case 'number': 
+                    const minN = col.min !== undefined ? col.min : 1;
+                    const maxN = col.max !== undefined ? col.max : 100;
+                    return Math.floor(Math.random() * (maxN - minN + 1)) + minN;
+                case 'currency':
+                    const minC = col.min !== undefined ? col.min : 10;
+                    const maxC = col.max !== undefined ? col.max : 1000;
+                    return (Math.random() * (maxC - minC) + minC).toFixed(2);
+                case 'sentence':
+                    return WORDS.slice(0, 3 + Math.floor(Math.random() * 4)).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                case 'slug':
+                    return WORDS.slice(0, 3).join('-').toLowerCase();
+                case 'category': return getRandomItem(CATEGORIES);
+                case 'boolean': return Math.random() > 0.3;
+                case 'date':
+                    const d = new Date(Date.now() - Math.floor(Math.random() * 10000000000));
+                    return d.toISOString().split('T')[0];
+                case 'timestamp':
+                    const dt = new Date(Date.now() - Math.floor(Math.random() * 10000000000));
+                    return dt.toISOString().replace('T', ' ').substring(0, 19);
+                case 'plan': return getRandomItem(['Free', 'Starter', 'Professional', 'Enterprise']);
+                case 'currency_code': return getRandomItem(['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY']);
+                case 'txn_status': return getRandomItem(['completed', 'pending', 'failed', 'refunded']);
+                default: return 'mock_val';
+            }
+        }
+
+
+
+        // Main Data Generation Orchestrator
+        function generateData() {
+            const rowCount = parseInt(document.getElementById('rowCount').value) || 25;
+            generatedData = [];
+
+
+
+            for (let i = 0; i < rowCount; i++) {
+                let row = {};
+                currentColumns.forEach(col => {
+                    row[col.name] = generateValue(col, i);
+                });
+                generatedData.push(row);
+            }
+
+
+
+            renderTablePreview(generatedData);
+            updateSQLExport();
+            updateJSONExport();
+            showToast(`Generated ${rowCount} mock records successfully!`);
+        }
+
+
+
+        // Render Table Preview Tab
+        function renderTablePreview(data) {
+            const thead = document.getElementById('previewTableHead');
+            const tbody = document.getElementById('previewTableBody');
+            document.getElementById('recordCountDisplay').textContent = data.length;
+
+
+
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+
+
+            if (data.length === 0) return;
+
+
+
+            // Header row
+            let headerRow = document.createElement('tr');
+            currentColumns.forEach(col => {
+                let th = document.createElement('th');
+                th.className = 'px-4 py-3 font-semibold uppercase tracking-wider text-[11px]';
+                th.textContent = col.name;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+
+
+
+            // Data rows
+            data.forEach((row, rowIndex) => {
+                let tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition';
+                currentColumns.forEach(col => {
+                    let td = document.createElement('td');
+                    td.className = 'px-4 py-2.5 text-slate-700 dark:text-slate-300 whitespace-nowrap';
+                    let val = row[col.name];
+                    if (typeof val === 'boolean') {
+                        td.innerHTML = val ? '<span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-500 font-sans font-semibold">TRUE</span>' : '<span class="px-2 py-0.5 rounded text-[10px] bg-rose-500/10 text-rose-500 font-sans font-semibold">FALSE</span>';
+                    } else {
+                        td.textContent = val;
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+
+
+        // Filter Table Search
+        function filterTableData() {
+            const query = document.getElementById('tableSearch').value.toLowerCase();
+            const filtered = generatedData.filter(row => {
+                return Object.values(row.toLowerCase ? row : {}).some(val => String(val).toLowerCase().includes(query));
+            });
+            renderTablePreview(filtered);
+        }
+
+
+
+        // SQL Export Engine
+        function updateSQLExport() {
+            const dialect = document.getElementById('sqlDialect').value;
+            const tableName = document.getElementById('tableName').value || 'mock_table';
+            document.getElementById('sqlCodeTitle').textContent = `${tableName}_${dialect}.sql`;
+
+
+
+            let sql = `-- MockBase SQL Export (${dialect.toUpperCase()})\n`;
+            sql += `-- Table: ${tableName}\n`;
+            sql += `-- Generated on: ${new Date().toISOString()}\n\n`;
+
+
+
+            // DDL Creation
+            if (dialect === 'postgresql') {
+                sql += `DROP TABLE IF EXISTS "${tableName}" CASCADE;\n`;
+                sql += `CREATE TABLE "${tableName}" (\n`;
+                currentColumns.forEach((col, idx) => {
+                    let sqlType = getSQLDataType(col.type, 'postgresql');
+                    let comma = idx < currentColumns.length - 1 ? ',' : '';
+                    sql += `    "${col.name}" ${sqlType}${comma}\n`;
+                });
+                sql += `);\n\n`;
+            } else if (dialect === 'mysql') {
+                sql += `DROP TABLE IF EXISTS \`${tableName}\`;\n`;
+                sql += `CREATE TABLE \`${tableName}\` (\n`;
+                currentColumns.forEach((col, idx) => {
+                    let sqlType = getSQLDataType(col.type, 'mysql');
+                    let comma = idx < currentColumns.length - 1 ? ',' : '';
+                    sql += `    \`${col.name}\` ${sqlType}${comma}\n`;
+                });
+                sql += `) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\n`;
+            } else { // sqlite
+                sql += `DROP TABLE IF EXISTS "${tableName}";\n`;
+                sql += `CREATE TABLE "${tableName}" (\n`;
+                currentColumns.forEach((col, idx) => {
+                    let sqlType = getSQLDataType(col.type, 'sqlite');
+                    let comma = idx < currentColumns.length - 1 ? ',' : '';
+                    sql += `    "${col.name}" ${sqlType}${comma}\n`;
+                });
+                sql += `);\n\n`;
+            }
+
+
+
+            // DML Inserts
+            if (generatedData.length > 0) {
+                const colNames = currentColumns.map(c => dialect === 'mysql' ? `\`${c.name}\`` : `"${c.name}"`).join(', ');
+                sql += `INSERT INTO ${dialect === 'mysql' ? '`' + tableName + '`' : '"' + tableName + '"'} (${colNames}) VALUES\n`;
+                
+                generatedData.forEach((row, rIdx) => {
+                    let vals = currentColumns.map(c => {
+                        let v = row[c.name];
+                        if (typeof v === 'number') return v;
+                        if (typeof v === 'boolean') return dialect === 'postgresql' ? (v ? 'TRUE' : 'FALSE') : (v ? 1 : 0);
+                        return `'${String(v).replace(/'/g, "''")}'`;
+                    }).join(', ');
+
+
+
+                    let terminator = rIdx < generatedData.length - 1 ? ',' : ';';
+                    sql += `  (${vals})${terminator}\n`;
+                });
+            }
+
+
+
+            document.getElementById('sqlCodeOutput').textContent = sql;
+        }
+
+
+
+        function getSQLDataType(type, dialect) {
+            switch(type) {
+                case 'increment':
+                    if (dialect === 'postgresql') return 'SERIAL PRIMARY KEY';
+                    if (dialect === 'mysql') return 'INT AUTO_INCREMENT PRIMARY KEY';
+                    return 'INTEGER PRIMARY KEY AUTOINCREMENT';
+                case 'uuid': return 'VARCHAR(36)';
+                case 'number': return 'INTEGER';
+                case 'currency': return 'DECIMAL(10, 2)';
+                case 'boolean': return dialect === 'postgresql' ? 'BOOLEAN' : 'TINYINT(1)';
+                case 'date': return 'DATE';
+                case 'timestamp': return 'TIMESTAMP';
+                default: return 'VARCHAR(255)';
+            }
+        }
+
+
+
+        // JSON & CSV Export Engine
+        function updateJSONExport() {
+            if (currentJsonSubTab === 'json') {
+                document.getElementById('exportCodeTitle').textContent = `${document.getElementById('tableName').value}.json`;
+                document.getElementById('exportFormatInfo').textContent = 'JSON Array';
+                document.getElementById('exportCodeOutput').textContent = JSON.stringify(generatedData, null, 2);
+            } else {
+                document.getElementById('exportCodeTitle').textContent = `${document.getElementById('tableName').value}.csv`;
+                document.getElementById('exportFormatInfo').textContent = 'CSV Comma Separated';
+                
+                if (generatedData.length === 0) {
+                    document.getElementById('exportCodeOutput').textContent = '';
+                    return;
+                }
+
+
+
+                const headers = currentColumns.map(c => c.name).join(',');
+                const rows = generatedData.map(row => {
+                    return currentColumns.map(c => `"${String(row[c.name]).replace(/"/g, '""')}"`).join(',');
+                }).join('\n');
+
+
+
+                document.getElementById('exportCodeOutput').textContent = `${headers}\n${rows}`;
+            }
+        }
+
+
+
+        // Tab Switchers
+        function switchTab(tabId) {
+            currentTab = tabId;
+            ['table', 'sql', 'json'].forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (t === tabId) {
+                    btn.className = 'px-4 py-1.5 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'px-4 py-1.5 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 transition';
+                    content.classList.add('hidden');
+                }
+            });
+
+
+
+            // Toggle SQL Dialect Selector Visibility
+            const sqlDialectContainer = document.getElementById('sqlDialectContainer');
+            if (tabId === 'sql') {
+                sqlDialectContainer.classList.remove('hidden');
+                sqlDialectContainer.classList.add('flex');
+            } else {
+                sqlDialectContainer.classList.add('hidden');
+                sqlDialectContainer.classList.remove('flex');
+            }
+        }
+
+
+
+        function switchJsonSubTab(subTab) {
+            currentJsonSubTab = subTab;
+            const btnJson = document.getElementById('subtab-json');
+            const btnCsv = document.getElementById('subtab-csv');
+            if (subTab === 'json') {
+                btnJson.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition';
+                btnCsv.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+            } else {
+                btnCsv.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition';
+                btnJson.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+            }
+            updateJSONExport();
+        }
+
+
+
+        // Copy & Download Actions
+        function copyCurrentOutput() {
+            let textToCopy = '';
+            if (currentTab === 'table' || currentTab === 'sql') {
+                textToCopy = document.getElementById('sqlCodeOutput').textContent;
+            } else if (currentTab === 'json') {
+                textToCopy = document.getElementById('exportCodeOutput').textContent;
+            }
+
+
+
+            // Clipboard fallback
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    showToast('Copied to clipboard!');
+                }).catch(() => {
+                    fallbackCopy(textToCopy);
+                });
+            } else {
+                fallbackCopy(textToCopy);
+            }
+        }
+
+
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard!');
+            } catch (err) {
+                showToast('Failed to copy', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+
+
+        function downloadCurrentOutput() {
+            let filename = 'mock_data';
+            let content = '';
+            let mimeType = 'text/plain';
+
+
+
+            if (currentTab === 'sql') {
+                const dialect = document.getElementById('sqlDialect').value;
+                const tableName = document.getElementById('tableName').value || 'mock';
+                filename = `${tableName}_${dialect}.sql`;
+                content = document.getElementById('sqlCodeOutput').textContent;
+                mimeType = 'application/sql';
+            } else if (currentTab === 'json') {
+                const tableName = document.getElementById('tableName').value || 'mock';
+                if (currentJsonSubTab === 'json') {
+                    filename = `${tableName}.json`;
+                    content = document.getElementById('exportCodeOutput').textContent;
+                    mimeType = 'application/json';
+                } else {
+                    filename = `${tableName}.csv`;
+                    content = document.getElementById('exportCodeOutput').textContent;
+                    mimeType = 'text/csv';
+                }
+            } else {
+                // Default table export to JSON
+                const tableName = document.getElementById('tableName').value || 'mock';
+                filename = `${tableName}.json`;
+                content = JSON.stringify(generatedData, null, 2);
+                mimeType = 'application/json';
+            }
+
+
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded ${filename}`);
+        }
+
+
+
+        // Toast Notification Helper
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+
+
+            toastMessage.textContent = message;
+            if (type === 'error') {
+                toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-sm';
+            } else {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-sm';
+            }
+
+
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
+

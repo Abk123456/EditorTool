@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infinite Hacker Loop Studio</title>
+  <style>
+    :root {
+      --bg: #040706;
+      --panel: #0a110e;
+      --panel-2: #101b16;
+      --border: #1c3227;
+      --text: #e4f7ed;
+      --muted: #7aa18c;
+      --accent: #00ff66;
+      --accent-2: #00d9ff;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1rem, 2.2vw, 1.15rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 255, 102, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button, select, input[type="text"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    select {
+      width: 100%;
+      text-overflow: ellipsis;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #16271f;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.record {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    button.record.recording {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(310px, 375px) minmax(0, 1fr);
+      min-height: 0;
+      width: 100%;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .section {
+      border: 1px solid var(--border);
+      background: rgba(4, 7, 6, 0.55);
+      border-radius: 10px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .section-title {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .color-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .check-inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .stage-area {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      overflow: auto;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .canvas-frame {
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    canvas#stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-bar strong {
+      color: var(--text);
+    }
+
+    .export-box {
+      width: 100%;
+      max-width: 960px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-box.visible {
+      display: flex;
+    }
+
+    .export-box video {
+      width: 100%;
+      max-height: 300px;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      background: var(--ok);
+      color: #042010;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 8px;
+      width: fit-content;
+    }
+
+    /* Responsive adjustments for combinations & infinite loop controls */
+    @media (max-width: 1120px) and (min-width: 981px) {
+      .workspace {
+        grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+      }
+
+      .section .row-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: none;
+        overflow: visible;
+      }
+
+      .stage-area {
+        padding: 12px;
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 560px) {
+      header {
+        padding: 10px 12px;
+      }
+
+      .top-actions {
+        width: 100%;
+      }
+
+      .top-actions button {
+        flex: 1 1 auto;
+        padding: 8px;
+        font-size: 0.8rem;
+      }
+
+      .section .row-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .row-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .color-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <span>∞ Infinite Hacker Loop Studio</span>
+      <span class="badge">Seamless Loop + Icons + 6 Combos</span>
+    </h1>
+    <div class="top-actions">
+      <button id="playPauseBtn">Pause</button>
+      <button id="recordBtn" class="record">● Record Video</button>
+      <button id="stopRecordBtn" disabled>■ Stop &amp; Export</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="section">
+        <div class="section-title">Combinations &amp; Infinite Loop</div>
+        <div class="row-2">
+          <label>
+            Combo Preset
+            <select id="comboSelect">
+              <option value="greenBinarySkull">1. Green 01 + Skull</option>
+              <option value="cyberLockHex">2. Cyan Hex + Lock</option>
+              <option value="crimsonSignal">3. Crimson Symbols + Signal</option>
+              <option value="amberChipStream">4. Amber Mix + Chip</option>
+              <option value="violetEyePulse">5. Violet Glitch + Eye</option>
+              <option value="boltBinaryGrid">6. Lime 01 + Lightning</option>
+            </select>
+          </label>
+          <label>
+            Loop Period (sec)
+            <select id="loopPeriodSelect">
+              <option value="4">4s Seamless Loop</option>
+              <option value="6" selected>6s Seamless Loop</option>
+              <option value="8">8s Seamless Loop</option>
+              <option value="12">12s Seamless Loop</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row-2">
+          <label>
+            Character Mix
+            <select id="charsetSelect">
+              <option value="binary">Binary (101011)</option>
+              <option value="symbols">Symbols (@#$%&amp;*&lt;&gt;?)</option>
+              <option value="mixed">01 + Symbols + Letters</option>
+              <option value="hex">Hex (0-9 A-F)</option>
+            </select>
+          </label>
+          <label>
+            Flow Direction
+            <select id="directionSelect">
+              <option value="leftToRight">Left → Right Loop</option>
+              <option value="rightToLeft">Right ← Left Loop</option>
+              <option value="rainDown">Matrix Rain ↓ Loop</option>
+              <option value="scrollUp">Vertical ↑ Loop</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          Custom Symbols / Numbers (Optional)
+          <input type="text" id="customChars" placeholder="e.g. 101011#@$*<>?/!ΩΣ" />
+        </label>
+
+        <label>
+          Speed Multiplier: <span id="speedVal">1.0x</span>
+          <input type="range" id="speedRange" min="0.5" max="3.0" step="0.1" value="1.0" />
+        </label>
+
+        <label>
+          Character Size: <span id="sizeVal">20px</span>
+          <input type="range" id="sizeRange" min="12" max="38" step="1" value="20" />
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Hacker Icons &amp; Badge Layer</div>
+        <div class="row-2">
+          <label>
+            Icon Shape
+            <select id="iconSelect">
+              <option value="skull">Skull</option>
+              <option value="lock">Encrypted Lock</option>
+              <option value="eye">Scanner Eye</option>
+              <option value="chip">Processor Chip</option>
+              <option value="signal">Signal Waves</option>
+              <option value="bolt">Lightning Bolt</option>
+              <option value="biohazard">Biohazard</option>
+              <option value="none">No Icon</option>
+            </select>
+          </label>
+          <label>
+            Icon Placement
+            <select id="iconMode">
+              <option value="centerHud">Center HUD Crest</option>
+              <option value="orbit">Orbiting Ring Icons</option>
+              <option value="streamMix">Mixed in Stream</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          Icon Scale: <span id="iconScaleVal">1.0x</span>
+          <input type="range" id="iconScaleRange" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Colors &amp; Effects</div>
+        <div class="color-row">
+          <div class="color-item">
+            <input type="color" id="bgColor" value="#030705" />
+            <span>BG</span>
+          </div>
+          <div class="color-item">
+            <input type="color" id="primaryColor" value="#00ff66" />
+            <span>Stream</span>
+          </div>
+          <div class="color-item">
+            <input type="color" id="highlightColor" value="#c8ffe0" />
+            <span>Lead</span>
+          </div>
+          <div class="color-item">
+            <input type="color" id="altColor" value="#00d9ff" />
+            <span>Icon/FX</span>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <label>
+            Extra FX
+            <select id="fxSelect">
+              <option value="scanlines">Scanlines + Vignette</option>
+              <option value="glitchBars">Horizontal Glitch Bars</option>
+              <option value="radar">Radar Sweep</option>
+              <option value="none">Clean Display</option>
+            </select>
+          </label>
+          <label>
+            Overlay Tag Text
+            <input type="text" id="tagText" value="SYS//LOOP_01" />
+          </label>
+        </div>
+
+        <div class="row-3">
+          <label class="check-inline">
+            <input type="checkbox" id="glowToggle" checked />
+            Glow
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="colorCycleToggle" />
+            RGB Cycle
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="echoToggle" checked />
+            Echo Trail
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage-area">
+      <div class="canvas-frame">
+        <canvas id="stageCanvas" width="1280" height="720"></canvas>
+      </div>
+
+      <div class="status-bar">
+        <div id="statusMsg">
+          Status: <strong>Infinite Loop Active</strong> — Phase wraps seamlessly every loop period.
+        </div>
+        <div id="loopIndicator">Phase: 0.00 | 00:00</div>
+      </div>
+
+      <div class="export-box" id="exportBox">
+        <strong>Exported Video Ready</strong>
+        <video id="exportedVideo" controls></video>
+        <a id="downloadVideoLink" class="download-btn" download="infinite-hacker-loop.webm">Download Video</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const CHARSETS = {
+      binary: "1010110100111010",
+      symbols: "@#$%&*+-=/\\|<>?~^!§¤¥¢£◈◇◆",
+      mixed: "101011@#$%&*<>?/!ABCDEF0123456789",
+      hex: "0123456789ABCDEF"
+    };
+
+    const COMBOS = {
+      greenBinarySkull: {
+        charset: "binary",
+        direction: "leftToRight",
+        icon: "skull",
+        iconMode: "centerHud",
+        bg: "#030705",
+        primary: "#00ff66",
+        highlight: "#d1fae5",
+        alt: "#00ff66",
+        fx: "scanlines",
+        tag: "ROOT//101011",
+        colorCycle: false
+      },
+      cyberLockHex: {
+        charset: "hex",
+        direction: "rightToLeft",
+        icon: "lock",
+        iconMode: "orbit",
+        bg: "#040914",
+        primary: "#00d9ff",
+        highlight: "#e0f2fe",
+        alt: "#38bdf8",
+        fx: "radar",
+        tag: "CRYPTO//HEX_LOCK",
+        colorCycle: false
+      },
+      crimsonSignal: {
+        charset: "symbols",
+        direction: "rainDown",
+        icon: "signal",
+        iconMode: "centerHud",
+        bg: "#0c0406",
+        primary: "#ff2a55",
+        highlight: "#ffe4e6",
+        alt: "#ff758f",
+        fx: "glitchBars",
+        tag: "SIGNAL//INTERCEPT",
+        colorCycle: false
+      },
+      amberChipStream: {
+        charset: "mixed",
+        direction: "scrollUp",
+        icon: "chip",
+        iconMode: "streamMix",
+        bg: "#0a0803",
+        primary: "#ffb703",
+        highlight: "#fef3c7",
+        alt: "#fb8500",
+        fx: "scanlines",
+        tag: "CORE//BUS_STREAM",
+        colorCycle: false
+      },
+      violetEyePulse: {
+        charset: "symbols",
+        direction: "leftToRight",
+        icon: "eye",
+        iconMode: "centerHud",
+        bg: "#080412",
+        primary: "#c084fc",
+        highlight: "#f3e8ff",
+        alt: "#22d3ee",
+        fx: "radar",
+        tag: "OPTIC//SCANNER",
+        colorCycle: false
+      },
+      boltBinaryGrid: {
+        charset: "binary",
+        direction: "rainDown",
+        icon: "bolt",
+        iconMode: "orbit",
+        bg: "#030804",
+        primary: "#a3e635",
+        highlight: "#ecfccb",
+        alt: "#38bdf8",
+        fx: "glitchBars",
+        tag: "SURGE//010110",
+        colorCycle: true
+      }
+    };
+
+    const canvas = document.getElementById("stageCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const stopRecordBtn = document.getElementById("stopRecordBtn");
+    const comboSelect = document.getElementById("comboSelect");
+    const loopPeriodSelect = document.getElementById("loopPeriodSelect");
+    const charsetSelect = document.getElementById("charsetSelect");
+    const directionSelect = document.getElementById("directionSelect");
+    const customChars = document.getElementById("customChars");
+    const speedRange = document.getElementById("speedRange");
+    const speedVal = document.getElementById("speedVal");
+    const sizeRange = document.getElementById("sizeRange");
+    const sizeVal = document.getElementById("sizeVal");
+    const iconSelect = document.getElementById("iconSelect");
+    const iconMode = document.getElementById("iconMode");
+    const iconScaleRange = document.getElementById("iconScaleRange");
+    const iconScaleVal = document.getElementById("iconScaleVal");
+    const bgColor = document.getElementById("bgColor");
+    const primaryColor = document.getElementById("primaryColor");
+    const highlightColor = document.getElementById("highlightColor");
+    const altColor = document.getElementById("altColor");
+    const fxSelect = document.getElementById("fxSelect");
+    const tagText = document.getElementById("tagText");
+    const glowToggle = document.getElementById("glowToggle");
+    const colorCycleToggle = document.getElementById("colorCycleToggle");
+    const echoToggle = document.getElementById("echoToggle");
+    const statusMsg = document.getElementById("statusMsg");
+    const loopIndicator = document.getElementById("loopIndicator");
+    const exportBox = document.getElementById("exportBox");
+    const exportedVideo = document.getElementById("exportedVideo");
+    const downloadVideoLink = document.getElementById("downloadVideoLink");
+
+    let isPlaying = true;
+    let loopClock = 0; // Advances in [0, period) so every cycle is 100% periodic
+    let lastTime = performance.now();
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recStartTime = 0;
+    let timerInterval = null;
+
+    let cellCols = 0;
+    let cellRows = 0;
+    let gridChars = [];
+    let lastFontSize = 0;
+    let lastPoolKey = "";
+
+    function getPool() {
+      const custom = customChars.value.trim();
+      if (custom.length > 0) return custom;
+      return CHARSETS[charsetSelect.value] || CHARSETS.binary;
+    }
+
+    function deterministicChar(r, c, bucket, pool) {
+      let h = (r * 73856093) ^ (c * 19349663) ^ (bucket * 83492791);
+      h = Math.abs(h);
+      return pool[h % pool.length];
+    }
+
+    function ensureGrid(fontSize) {
+      const colW = Math.max(14, Math.round(fontSize * 0.72));
+      const rowH = Math.max(16, Math.round(fontSize * 1.24));
+      const cols = Math.ceil(canvas.width / colW) + 4;
+      const rows = Math.ceil(canvas.height / rowH) + 4;
+      const key = `${charsetSelect.value}|${customChars.value.trim()}`;
+
+      if (cols === cellCols && rows === cellRows && fontSize === lastFontSize && key === lastPoolKey) {
+        return { colW, rowH };
+      }
+
+      cellCols = cols;
+      cellRows = rows;
+      lastFontSize = fontSize;
+      lastPoolKey = key;
+      const pool = getPool();
+      gridChars = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => deterministicChar(r, c, 0, pool))
+      );
+      return { colW, rowH };
+    }
+
+    function applyCombo(name) {
+      const c = COMBOS[name];
+      if (!c) return;
+      charsetSelect.value = c.charset;
+      directionSelect.value = c.direction;
+      iconSelect.value = c.icon;
+      iconMode.value = c.iconMode;
+      bgColor.value = c.bg;
+      primaryColor.value = c.primary;
+      highlightColor.value = c.highlight;
+      altColor.value = c.alt;
+      fxSelect.value = c.fx;
+      tagText.value = c.tag;
+      colorCycleToggle.checked = c.colorCycle;
+      lastPoolKey = "";
+    }
+
+    comboSelect.addEventListener("change", () => applyCombo(comboSelect.value));
+    speedRange.addEventListener("input", () => {
+      speedVal.textContent = `${Number(speedRange.value).toFixed(1)}x`;
+    });
+    sizeRange.addEventListener("input", () => {
+      sizeVal.textContent = `${sizeRange.value}px`;
+    });
+    iconScaleRange.addEventListener("input", () => {
+      iconScaleVal.textContent = `${Number(iconScaleRange.value).toFixed(1)}x`;
+    });
+
+    playPauseBtn.addEventListener("click", () => {
+      isPlaying = !isPlaying;
+      playPauseBtn.textContent = isPlaying ? "Pause" : "Play";
+      if (isPlaying) {
+        lastTime = performance.now();
+        requestAnimationFrame(renderFrame);
+      }
+    });
+
+    function drawIcon(type, cx, cy, size, color, angle = 0) {
+      if (!type || type === "none") return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(2, size * 0.065);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const s = size * 0.5;
+
+      if (type === "skull") {
+        ctx.beginPath();
+        ctx.arc(0, -s * 0.12, s * 0.65, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.lineTo(s * 0.36, s * 0.55);
+        ctx.lineTo(s * 0.16, s * 0.42);
+        ctx.lineTo(0, s * 0.58);
+        ctx.lineTo(-s * 0.16, s * 0.42);
+        ctx.lineTo(-s * 0.36, s * 0.55);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(-s * 0.24, -s * 0.08, s * 0.16, 0, Math.PI * 2);
+        ctx.arc(s * 0.24, -s * 0.08, s * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === "lock") {
+        ctx.strokeRect(-s * 0.55, -s * 0.05, s * 1.1, s * 0.75);
+        ctx.beginPath();
+        ctx.arc(0, -s * 0.08, s * 0.36, Math.PI, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, s * 0.28, s * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === "eye") {
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.85, 0);
+        ctx.quadraticCurveTo(0, -s * 0.65, s * 0.85, 0);
+        ctx.quadraticCurveTo(0, s * 0.65, -s * 0.85, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === "chip") {
+        ctx.strokeRect(-s * 0.48, -s * 0.48, s * 0.96, s * 0.96);
+        ctx.strokeRect(-s * 0.22, -s * 0.22, s * 0.44, s * 0.44);
+        for (let i = -1; i <= 1; i++) {
+          const offset = i * s * 0.26;
+          ctx.beginPath();
+          ctx.moveTo(offset, -s * 0.48);
+          ctx.lineTo(offset, -s * 0.72);
+          ctx.moveTo(offset, s * 0.48);
+          ctx.lineTo(offset, s * 0.72);
+          ctx.moveTo(-s * 0.48, offset);
+          ctx.lineTo(-s * 0.72, offset);
+          ctx.moveTo(s * 0.48, offset);
+          ctx.lineTo(s * 0.72, offset);
+          ctx.stroke();
+        }
+      } else if (type === "signal") {
+        ctx.beginPath();
+        ctx.arc(0, s * 0.25, s * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        for (let k = 1; k <= 3; k++) {
+          ctx.beginPath();
+          ctx.arc(0, s * 0.25, s * 0.24 * k, -Math.PI * 0.78, -Math.PI * 0.22);
+          ctx.stroke();
+        }
+      } else if (type === "bolt") {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.16, -s * 0.82);
+        ctx.lineTo(-s * 0.45, s * 0.06);
+        ctx.lineTo(0, s * 0.06);
+        ctx.lineTo(-s * 0.16, s * 0.82);
+        ctx.lineTo(s * 0.45, -s * 0.06);
+        ctx.lineTo(0, -s * 0.06);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (type === "biohazard") {
+        const r = s * 0.42;
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * r * 0.65, Math.sin(a) * r * 0.65, r * 0.55, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawFx(w, h, phase, activeAlt) {
+      const fx = fxSelect.value;
+      if (fx === "scanlines") {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+        for (let y = 0; y < h; y += 4) {
+          ctx.fillRect(0, y, w, 1.5);
+        }
+        const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.22, w / 2, h / 2, w * 0.74);
+        vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+        vig.addColorStop(1, "rgba(0, 0, 0, 0.62)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      } else if (fx === "glitchBars") {
+        ctx.save();
+        for (let i = 0; i < 5; i++) {
+          const barPhase = (phase * 2 + i * 0.2) % 1;
+          const y = ((i * 157 + Math.floor(barPhase * 720)) % h);
+          const barH = 4 + (i % 3) * 4;
+          const shift = Math.sin(phase * Math.PI * 2 + i) * 36;
+          ctx.fillStyle = activeAlt;
+          ctx.globalAlpha = 0.14;
+          ctx.fillRect(shift, y, w, barH);
+        }
+        ctx.restore();
+      } else if (fx === "radar") {
+        ctx.save();
+        const cx = w / 2;
+        const cy = h / 2;
+        const maxR = Math.hypot(w, h) * 0.48;
+        const r = phase * maxR;
+        ctx.strokeStyle = activeAlt;
+        ctx.globalAlpha = Math.max(0, 0.35 * (1 - phase));
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const sweepAngle = phase * Math.PI * 2;
+        ctx.globalAlpha = 0.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sweepAngle) * maxR, cy + Math.sin(sweepAngle) * maxR);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderFrame(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      const period = Math.max(2, Number(loopPeriodSelect.value));
+      const speed = Number(speedRange.value);
+
+      if (isPlaying) {
+        loopClock = (loopClock + dt * speed) % period;
+      }
+
+      const phase = loopClock / period;
+      const angle2Pi = phase * Math.PI * 2;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const fontSize = Number(sizeRange.value);
+      const { colW, rowH } = ensureGrid(fontSize);
+      const pool = getPool();
+      const dir = directionSelect.value;
+
+      let activePrimary = primaryColor.value;
+      let activeAlt = altColor.value;
+      if (colorCycleToggle.checked) {
+        const hue = Math.round(phase * 360);
+        activePrimary = `hsl(${hue}, 100%, 55%)`;
+        activeAlt = `hsl(${(hue + 140) % 360}, 100%, 60%)`;
+      }
+
+      ctx.fillStyle = bgColor.value;
+      ctx.globalAlpha = echoToggle.checked ? 0.34 : 1;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+
+      const bucketsPerLoop = 12;
+      const bucket = Math.floor(phase * bucketsPerLoop) % bucketsPerLoop;
+
+      ctx.save();
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+      if (glowToggle.checked) {
+        ctx.shadowColor = activePrimary;
+        ctx.shadowBlur = 10;
+      }
+
+      const tileW = cellCols * colW;
+      const tileH = cellRows * rowH;
+
+      for (let r = 0; r < cellRows; r++) {
+        for (let c = 0; c < cellCols; c++) {
+          const ch = deterministicChar(r, c, bucket, pool);
+
+          let x = c * colW;
+          let y = r * rowH + fontSize;
+
+          if (dir === "leftToRight") {
+            x = ((c * colW + phase * tileW) % tileW) - colW;
+          } else if (dir === "rightToLeft") {
+            x = ((c * colW - phase * tileW) % tileW + tileW) % tileW - colW;
+          } else if (dir === "rainDown") {
+            const colSpeed = 1 + (c % 3);
+            y = (((r * rowH + phase * tileH * colSpeed) % tileH)) + fontSize;
+          } else if (dir === "scrollUp") {
+            y = ((((r * rowH - phase * tileH) % tileH) + tileH) % tileH) + fontSize;
+          }
+
+          if (x < -colW * 2 || x > w + colW || y < -rowH || y > h + rowH * 2) continue;
+
+          if (iconMode.value === "streamMix" && iconSelect.value !== "none" && (r * 7 + c * 13) % 47 === 0) {
+            drawIcon(iconSelect.value, x + colW * 0.4, y - fontSize * 0.32, fontSize * 1.15 * Number(iconScaleRange.value), activeAlt, angle2Pi);
+            continue;
+          }
+
+          const isLead = dir === "rainDown" ? r % 9 === 0 : (c + Math.floor(phase * 16)) % 14 === 0;
+          const isAlt = (r * 3 + c * 5) % 23 === 0;
+          ctx.fillStyle = isLead ? highlightColor.value : isAlt ? activeAlt : activePrimary;
+          ctx.fillText(ch, x, y);
+        }
+      }
+
+      ctx.restore();
+
+      const iScale = Number(iconScaleRange.value);
+      const baseIconSize = 96 * iScale;
+
+      if (iconSelect.value !== "none") {
+        ctx.save();
+        if (glowToggle.checked) {
+          ctx.shadowColor = activeAlt;
+          ctx.shadowBlur = 18;
+        }
+
+        if (iconMode.value === "centerHud") {
+          const pulse = 1 + Math.sin(angle2Pi) * 0.08;
+          ctx.fillStyle = "rgba(4, 8, 6, 0.72)";
+          ctx.strokeStyle = activeAlt;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, baseIconSize * 0.78 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          drawIcon(iconSelect.value, w / 2, h / 2, baseIconSize * pulse, activeAlt, 0);
+        } else if (iconMode.value === "orbit") {
+          const radiusX = w * 0.28;
+          const radiusY = h * 0.26;
+          const count = 6;
+          for (let i = 0; i < count; i++) {
+            const theta = angle2Pi + (i * Math.PI * 2) / count;
+            const ox = w / 2 + Math.cos(theta) * radiusX;
+            const oy = h / 2 + Math.sin(theta) * radiusY;
+            drawIcon(iconSelect.value, ox, oy, baseIconSize * 0.58, i % 2 === 0 ? activeAlt : highlightColor.value, theta);
+          }
+        }
+        ctx.restore();
+      }
+
+      drawFx(w, h, phase, activeAlt);
+
+      const labelStr = (tagText.value || "LOOP").trim();
+      if (labelStr) {
+        ctx.save();
+        ctx.font = "700 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const padX = 12;
+        const textW = ctx.measureText(labelStr).width;
+        ctx.fillStyle = "rgba(3, 7, 5, 0.78)";
+        ctx.strokeStyle = activeAlt;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(22, 20, textW + padX * 2, 32, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = highlightColor.value;
+        ctx.fillText(labelStr, 22 + padX, 41);
+        ctx.restore();
+      }
+
+      const recElapsed = mediaRecorder && mediaRecorder.state === "recording"
+        ? formatDuration(performance.now() - recStartTime)
+        : formatDuration(loopClock * 1000);
+      loopIndicator.textContent = `Loop: ${Math.round(phase * 100)}% | ${recElapsed}`;
+
+      if (isPlaying) {
+        requestAnimationFrame(renderFrame);
+      }
+    }
+
+    function pickVideoMimeType() {
+      const types = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+        "video/mp4"
+      ];
+      return types.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    recordBtn.addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") return;
+
+      if (!isPlaying) {
+        isPlaying = true;
+        playPauseBtn.textContent = "Pause";
+        lastTime = performance.now();
+        requestAnimationFrame(renderFrame);
+      }
+
+      recordedChunks = [];
+      const stream = canvas.captureStream(30);
+      const mimeType = pickVideoMimeType();
+
+      try {
+        mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      } catch (err) {
+        statusMsg.innerHTML = `Status: <strong>Recorder error</strong> — ${err.message}`;
+        return;
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          recordedChunks.push(e.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        clearInterval(timerInterval);
+        const finalType = mediaRecorder.mimeType || "video/webm";
+        const ext = finalType.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(recordedChunks, { type: finalType });
+        const url = URL.createObjectURL(blob);
+
+        exportedVideo.src = url;
+        downloadVideoLink.href = url;
+        downloadVideoLink.download = `infinite-hacker-loop.${ext}`;
+        exportBox.classList.add("visible");
+
+        recordBtn.disabled = false;
+        recordBtn.classList.remove("recording");
+        stopRecordBtn.disabled = true;
+        statusMsg.innerHTML = `Status: <strong>Export ready</strong> — Preview below or download your .${ext} video.`;
+      };
+
+      mediaRecorder.start(200);
+      recStartTime = performance.now();
+      timerInterval = setInterval(() => {}, 250);
+
+      recordBtn.disabled = true;
+      recordBtn.classList.add("recording");
+      stopRecordBtn.disabled = false;
+      statusMsg.innerHTML = `Status: <strong>Recording infinite loop...</strong> Stop at a full loop cycle for clean looping video.`;
+    });
+
+    stopRecordBtn.addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+    });
+
+    applyCombo("greenBinarySkull");
+    requestAnimationFrame(renderFrame);
+  </script>
+</body>
+</html>

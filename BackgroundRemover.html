@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean Background Remover</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #0f1117;
+      color: #f3f4f6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      background: #1a1d27;
+      border: 1px solid #2b3040;
+      padding: 16px 20px;
+      border-radius: 14px;
+      max-width: 1020px;
+      width: 100%;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #2b3146;
+      color: #ffffff;
+      border: 1px solid #3f4763;
+      padding: 9px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #373f5a;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn.primary {
+      background: #4f46e5;
+      border-color: #6366f1;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: #4338ca;
+    }
+
+    .btn.active-toggle {
+      background: #0f766e;
+      border-color: #14b8a6;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    input[type="color"] {
+      width: 34px;
+      height: 30px;
+      padding: 0;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .status {
+      margin: 0;
+      min-height: 20px;
+      font-size: 13.5px;
+      color: #a5b4fc;
+      text-align: center;
+      max-width: 960px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid #2b3040;
+      background-color: #222634;
+      background-image:
+        linear-gradient(45deg, #32374b 25%, transparent 25%),
+        linear-gradient(-45deg, #32374b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #32374b 75%),
+        linear-gradient(-45deg, transparent 75%, #32374b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      max-width: 100%;
+      overflow: auto;
+      min-height: 220px;
+      min-width: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: crosshair;
+      border-radius: 6px;
+    }
+
+    .placeholder {
+      color: #9ca3af;
+      font-size: 14px;
+      padding: 40px 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Clean Background Remover</h1>
+
+  <div class="controls">
+    <label for="fileInput" class="btn primary">Choose Image</label>
+    <input type="file" id="fileInput" accept="image/*" />
+
+    <label class="control-item">
+      BG Color:
+      <input type="color" id="colorPicker" value="#ffffff" />
+    </label>
+
+    <label class="control-item">
+      Tolerance:
+      <input type="range" id="tolerance" min="5" max="140" value="32" />
+      <span id="toleranceValue">32</span>
+    </label>
+
+    <label class="control-item">
+      Edge Softness:
+      <input type="range" id="feather" min="0" max="30" value="8" />
+      <span id="featherValue">8</span>
+    </label>
+
+    <label class="control-item">
+      <input type="checkbox" id="edgeOnly" checked />
+      Edges only
+    </label>
+
+    <label class="control-item">
+      <input type="checkbox" id="protectEdges" checked />
+      Protect object borders
+    </label>
+
+    <button id="previewBtn" class="btn" disabled>Preview Mask</button>
+    <button id="removeBtn" class="btn primary" disabled>Remove Background</button>
+    <button id="resetBtn" class="btn" disabled>Reset</button>
+    <button id="downloadBtn" class="btn" disabled>Download PNG</button>
+  </div>
+
+  <p id="status" class="status">
+    Upload an image, click on the background to pick its color, toggle "Preview Mask" to check what will be removed, then click "Remove Background".
+  </p>
+
+  <div class="canvas-wrap">
+    <div id="placeholder" class="placeholder">No image loaded yet</div>
+    <canvas id="canvas" style="display: none;"></canvas>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const colorPicker = document.getElementById("colorPicker");
+    const toleranceInput = document.getElementById("tolerance");
+    const toleranceValue = document.getElementById("toleranceValue");
+    const featherInput = document.getElementById("feather");
+    const featherValue = document.getElementById("featherValue");
+    const edgeOnlyCheckbox = document.getElementById("edgeOnly");
+    const protectEdgesCheckbox = document.getElementById("protectEdges");
+    const previewBtn = document.getElementById("previewBtn");
+    const removeBtn = document.getElementById("removeBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const statusEl = document.getElementById("status");
+    const placeholderEl = document.getElementById("placeholder");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    let originalData = null;
+    let edgeStrengthMap = null;
+    let previewActive = false;
+    let isAnimating = false;
+
+    toleranceInput.addEventListener("input", () => {
+      toleranceValue.textContent = toleranceInput.value;
+      if (previewActive && !isAnimating) renderMaskPreview();
+    });
+
+    featherInput.addEventListener("input", () => {
+      featherValue.textContent = featherInput.value;
+      if (previewActive && !isAnimating) renderMaskPreview();
+    });
+
+    edgeOnlyCheckbox.addEventListener("change", () => {
+      if (previewActive && !isAnimating) renderMaskPreview();
+    });
+
+    protectEdgesCheckbox.addEventListener("change", () => {
+      if (previewActive && !isAnimating) renderMaskPreview();
+    });
+
+    colorPicker.addEventListener("input", () => {
+      if (previewActive && !isAnimating) renderMaskPreview();
+    });
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+    }
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    // Perceptual color distance (redmean-inspired weighting) is much closer to human vision than raw RGB
+    function perceptualColorDist(r1, g1, b1, r2, g2, b2) {
+      const rMean = (r1 + r2) * 0.5;
+      const dr = r1 - r2;
+      const dg = g1 - g2;
+      const db = b1 - b2;
+      const weightR = 2 + rMean / 256;
+      const weightG = 4;
+      const weightB = 2 + (255 - rMean) / 256;
+      return Math.sqrt(weightR * dr * dr + weightG * dg * dg + weightB * db * db) * 0.42;
+    }
+
+    // Compute local contrast/gradient magnitude so sharp object boundaries are less likely to be eaten
+    function computeEdgeStrength(width, height, data) {
+      const lum = new Float32Array(width * height);
+      for (let i = 0; i < width * height; i++) {
+        const idx = i * 4;
+        lum[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      }
+
+      const grad = new Float32Array(width * height);
+      for (let y = 1; y < height - 1; y++) {
+        const row = y * width;
+        for (let x = 1; x < width - 1; x++) {
+          const pos = row + x;
+          const gx = Math.abs(lum[pos + 1] - lum[pos - 1]);
+          const gy = Math.abs(lum[pos + width] - lum[pos - width]);
+          grad[pos] = Math.hypot(gx, gy);
+        }
+      }
+      return grad;
+    }
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+
+      img.onload = () => {
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+
+        originalData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        edgeStrengthMap = computeEdgeStrength(canvas.width, canvas.height, originalData.data);
+        previewActive = false;
+        previewBtn.classList.remove("active-toggle");
+
+        const topLeftHex = rgbToHex(
+          originalData.data[0],
+          originalData.data[1],
+          originalData.data[2]
+        );
+        colorPicker.value = topLeftHex;
+
+        placeholderEl.style.display = "none";
+        canvas.style.display = "block";
+
+        setControlsEnabled(true);
+        statusEl.textContent = `Loaded (${canvas.width}x${canvas.height}). Sampled ${topLeftHex} — click on your background to pick its exact color.`;
+        URL.revokeObjectURL(url);
+      };
+
+      img.onerror = () => {
+        statusEl.textContent = "Could not load image. Try a PNG or JPG file.";
+        URL.revokeObjectURL(url);
+      };
+
+      img.src = url;
+    });
+
+    canvas.addEventListener("click", (e) => {
+      if (!originalData || isAnimating) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.min(
+        canvas.width - 1,
+        Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * canvas.width))
+      );
+      const y = Math.min(
+        canvas.height - 1,
+        Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * canvas.height))
+      );
+
+      const idx = (y * canvas.width + x) * 4;
+      const hex = rgbToHex(
+        originalData.data[idx],
+        originalData.data[idx + 1],
+        originalData.data[idx + 2]
+      );
+      colorPicker.value = hex;
+      statusEl.textContent = `Picked background color ${hex} at (${x}, ${y}).`;
+      if (previewActive) renderMaskPreview();
+    });
+
+    // Returns a float alpha multiplier (0 = fully transparent background, 1 = keep object pixel)
+    function computeAlphaMap(width, height, sourceData, target, tolerance, feather, edgeOnly, protectEdges) {
+      const total = width * height;
+      const keepFactor = new Float32Array(total);
+      keepFactor.fill(1);
+
+      const softBand = Math.max(2, feather * 1.4);
+
+      function pixelBackgroundScore(pos) {
+        const idx = pos * 4;
+        const dist = perceptualColorDist(
+          sourceData[idx],
+          sourceData[idx + 1],
+          sourceData[idx + 2],
+          target.r,
+          target.g,
+          target.b
+        );
+
+        // Strong object border protection: high contrast edges stay much harder to remove
+        let effectiveTolerance = tolerance;
+        if (protectEdges && edgeStrengthMap) {
+          const edge = edgeStrengthMap[pos];
+          if (edge > 28) {
+            effectiveTolerance = tolerance * 0.45;
+          } else if (edge > 14) {
+            effectiveTolerance = tolerance * 0.72;
+          }
+        }
+
+        if (dist <= effectiveTolerance) {
+          return 1; // Definitely background
+        }
+        if (feather > 0 && dist < effectiveTolerance + softBand) {
+          // Smooth transition between 1 (background) and 0 (subject)
+          return 1 - (dist - effectiveTolerance) / softBand;
+        }
+        return 0; // Subject
+      }
+
+      if (!edgeOnly) {
+        for (let i = 0; i < total; i++) {
+          const bgScore = pixelBackgroundScore(i);
+          keepFactor[i] = 1 - bgScore;
+        }
+        return keepFactor;
+      }
+
+      // Flood fill from outer edges using a soft/threshold pass so regions connected to outside are removed
+      const visited = new Uint8Array(total);
+      const bgStrength = new Float32Array(total);
+      const queue = [];
+
+      const tryEnqueue = (x, y) => {
+        if (x < 0 || x >= width || y < 0 || y >= height) return;
+        const pos = y * width + x;
+        if (visited[pos]) return;
+
+        const score = pixelBackgroundScore(pos);
+        if (score > 0.05) {
+          visited[pos] = 1;
+          bgStrength[pos] = score;
+          queue.push(pos);
+        }
+      };
+
+      for (let x = 0; x < width; x++) {
+        tryEnqueue(x, 0);
+        tryEnqueue(x, height - 1);
+      }
+      for (let y = 0; y < height; y++) {
+        tryEnqueue(0, y);
+        tryEnqueue(width - 1, y);
+      }
+
+      let head = 0;
+      while (head < queue.length) {
+        const pos = queue[head++];
+        const x = pos % width;
+        const y = (pos - x) / width;
+        tryEnqueue(x + 1, y);
+        tryEnqueue(x - 1, y);
+        tryEnqueue(x, y + 1);
+        tryEnqueue(x, y - 1);
+      }
+
+      for (let i = 0; i < total; i++) {
+        keepFactor[i] = 1 - bgStrength[i];
+      }
+
+      return keepFactor;
+    }
+
+    function renderMaskPreview() {
+      if (!originalData) return;
+      const { width, height } = canvas;
+      const target = hexToRgb(colorPicker.value);
+      const tolerance = Number(toleranceInput.value);
+      const feather = Number(featherInput.value);
+      const edgeOnly = edgeOnlyCheckbox.checked;
+      const protectEdges = protectEdgesCheckbox.checked;
+
+      const keepFactor = computeAlphaMap(
+        width,
+        height,
+        originalData.data,
+        target,
+        tolerance,
+        feather,
+        edgeOnly,
+        protectEdges
+      );
+
+      const preview = new ImageData(new Uint8ClampedArray(originalData.data), width, height);
+      const px = preview.data;
+      let flagged = 0;
+
+      for (let i = 0; i < keepFactor.length; i++) {
+        const removeAmount = 1 - keepFactor[i];
+        if (removeAmount > 0.15) {
+          flagged++;
+          const idx = i * 4;
+          // Tint areas to be removed in translucent red so you can inspect object safety
+          px[idx] = Math.min(255, Math.round(px[idx] * 0.45 + 235 * 0.55));
+          px[idx + 1] = Math.round(px[idx + 1] * 0.45);
+          px[idx + 2] = Math.round(px[idx + 2] * 0.45);
+          px[idx + 3] = Math.round(255 * (1 - removeAmount * 0.55));
+        }
+      }
+
+      ctx.putImageData(preview, 0, 0);
+      statusEl.textContent = `Mask Preview: ~${flagged.toLocaleString()} pixels marked in red for removal. Adjust sliders if your object looks red.`;
+    }
+
+    previewBtn.addEventListener("click", () => {
+      if (!originalData || isAnimating) return;
+      previewActive = !previewActive;
+      previewBtn.classList.toggle("active-toggle", previewActive);
+      if (previewActive) {
+        renderMaskPreview();
+      } else {
+        ctx.putImageData(originalData, 0, 0);
+        statusEl.textContent = "Preview off. Click 'Remove Background' when ready.";
+      }
+    });
+
+    function setControlsEnabled(enabled) {
+      previewBtn.disabled = !enabled;
+      removeBtn.disabled = !enabled;
+      resetBtn.disabled = !enabled;
+      downloadBtn.disabled = !enabled;
+    }
+
+    removeBtn.addEventListener("click", () => {
+      if (!originalData || isAnimating) return;
+
+      previewActive = false;
+      previewBtn.classList.remove("active-toggle");
+
+      const { width, height } = canvas;
+      const target = hexToRgb(colorPicker.value);
+      const tolerance = Number(toleranceInput.value);
+      const feather = Number(featherInput.value);
+      const edgeOnly = edgeOnlyCheckbox.checked;
+      const protectEdges = protectEdgesCheckbox.checked;
+
+      const keepFactor = computeAlphaMap(
+        width,
+        height,
+        originalData.data,
+        target,
+        tolerance,
+        feather,
+        edgeOnly,
+        protectEdges
+      );
+
+      let affectedPixels = 0;
+      for (let i = 0; i < keepFactor.length; i++) {
+        if (keepFactor[i] < 0.99) affectedPixels++;
+      }
+
+      if (affectedPixels === 0) {
+        ctx.putImageData(originalData, 0, 0);
+        statusEl.textContent =
+          "No background pixels matched. Try clicking directly on the background or raising Tolerance slightly.";
+        return;
+      }
+
+      isAnimating = true;
+      setControlsEnabled(false);
+      statusEl.textContent = "Removing background smoothly...";
+
+      const duration = 650;
+      const startTime = performance.now();
+
+      function animateFrame(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const scanY = Math.floor(eased * height);
+
+        const frame = new ImageData(new Uint8ClampedArray(originalData.data), width, height);
+        const px = frame.data;
+
+        for (let y = 0; y <= scanY && y < height; y++) {
+          const rowStart = y * width;
+          for (let x = 0; x < width; x++) {
+            const pos = rowStart + x;
+            const factor = keepFactor[pos];
+            if (factor < 1) {
+              const alphaIdx = pos * 4 + 3;
+              px[alphaIdx] = Math.round(px[alphaIdx] * factor);
+            }
+          }
+        }
+
+        ctx.putImageData(frame, 0, 0);
+
+        if (t < 1 && scanY < height) {
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = Math.max(2, Math.round(height / 200));
+          ctx.shadowColor = "#0284c7";
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(0, scanY);
+          ctx.lineTo(width, scanY);
+          ctx.stroke();
+          ctx.restore();
+
+          requestAnimationFrame(animateFrame);
+        } else {
+          const finalFrame = new ImageData(new Uint8ClampedArray(originalData.data), width, height);
+          const px = finalFrame.data;
+          for (let i = 0; i < keepFactor.length; i++) {
+            const factor = keepFactor[i];
+            if (factor < 1) {
+              const alphaIdx = i * 4 + 3;
+              px[alphaIdx] = Math.round(px[alphaIdx] * factor);
+            }
+          }
+          ctx.putImageData(finalFrame, 0, 0);
+
+          isAnimating = false;
+          setControlsEnabled(true);
+          statusEl.textContent = `Finished! Updated ${affectedPixels.toLocaleString()} background/edge pixels while protecting your subject.`;
+        }
+      }
+
+      requestAnimationFrame(animateFrame);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!originalData || isAnimating) return;
+      previewActive = false;
+      previewBtn.classList.remove("active-toggle");
+      ctx.putImageData(originalData, 0, 0);
+      statusEl.textContent = "Image restored to original.";
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!originalData || isAnimating) return;
+      const link = document.createElement("a");
+      link.download = "cutout.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plain HTML / CSS / JS Playground</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --danger: #f87171;
+      --warn: #facc15;
+      --ok: #4ade80;
+      --editor-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --editor-size: 14px;
+      --editor-lh: 1.55;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Toolbar */
+    header.toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand span.badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button,
+    label.btn {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover,
+    label.btn:hover,
+    a.share-item:hover {
+      background: #172033;
+      border-color: #475569;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    button.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 6px;
+    }
+
+    .toggle input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Share Menu Popover */
+    .share-wrap {
+      position: relative;
+    }
+
+    .share-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 215px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .share-menu.open {
+      display: flex;
+    }
+
+    .share-menu-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      padding: 4px 8px 2px;
+      font-weight: 700;
+    }
+
+    .share-item {
+      width: 100%;
+      justify-content: flex-start;
+      background: var(--panel-2);
+      border: 1px solid transparent;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    /* Main Workspace */
+    main.workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+    }
+
+    main.workspace.editor-collapsed {
+      grid-template-columns: auto 1fr;
+    }
+
+    /* Left Pane: Tabs + Code Editor + Console */
+    .editor-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-height: 0;
+      min-width: 0;
+    }
+
+    main.workspace.editor-collapsed .editor-pane .tabs,
+    main.workspace.editor-collapsed .editor-pane .status-text,
+    main.workspace.editor-collapsed .editor-pane .code-area-wrap,
+    main.workspace.editor-collapsed .editor-pane .console-pane {
+      display: none;
+    }
+
+    main.workspace.editor-collapsed .editor-pane .tabs-bar {
+      height: 100%;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 8px 6px;
+      border-bottom: none;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding-right: 10px;
+      gap: 8px;
+    }
+
+    .tabs-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .collapse-btn {
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 8px;
+      margin: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .collapse-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--accent);
+    }
+
+    .tabs {
+      display: flex;
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: var(--bg);
+    }
+
+    .status-text {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .code-area-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    .editor-tab-panel {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .editor-tab-panel.active {
+      display: flex;
+    }
+
+    .gutter {
+      width: 62px;
+      flex-shrink: 0;
+      background: var(--panel-2);
+      color: #64748b;
+      border-right: 1px solid var(--border);
+      font-family: var(--editor-font);
+      font-size: var(--editor-size);
+      line-height: var(--editor-lh);
+      padding: 14px 6px 14px 0;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .gutter-row {
+      height: calc(var(--editor-size) * var(--editor-lh));
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .gutter-row.hidden-line {
+      display: none;
+    }
+
+    .line-num {
+      min-width: 28px;
+      text-align: right;
+    }
+
+    .fold-btn {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .fold-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+
+    .fold-placeholder {
+      width: 16px;
+      display: inline-block;
+    }
+
+    .code-area-wrap.hide-lines .line-num {
+      display: none;
+    }
+
+    .code-area-wrap.hide-lines .gutter {
+      width: 28px;
+      padding-right: 4px;
+    }
+
+    .editor-surface {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    textarea.code-editor {
+      width: 100%;
+      height: 100%;
+      resize: none;
+      border: none;
+      outline: none;
+      background: var(--bg);
+      color: #e2e8f0;
+      font-family: var(--editor-font);
+      font-size: var(--editor-size);
+      line-height: var(--editor-lh);
+      padding: 14px 16px;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    textarea.code-editor.folded-active {
+      color: transparent;
+      caret-color: #e2e8f0;
+    }
+
+    .folded-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      padding: 14px 16px;
+      font-family: var(--editor-font);
+      font-size: var(--editor-size);
+      line-height: var(--editor-lh);
+      white-space: pre;
+      overflow: hidden;
+      pointer-events: none;
+      color: #e2e8f0;
+    }
+
+    .folded-overlay.visible {
+      display: block;
+    }
+
+    .fold-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      padding: 0 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+      font-family: var(--editor-font);
+      font-size: 0.74rem;
+      line-height: 1.2;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .fold-pill:hover {
+      background: rgba(56, 189, 248, 0.3);
+    }
+
+    /* Console Drawer */
+    .console-pane {
+      height: 155px;
+      background: var(--panel-2);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .console-header button {
+      padding: 3px 8px;
+      font-size: 0.72rem;
+    }
+
+    .console-logs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      font-family: var(--editor-font);
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-entry {
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .log-info { color: #cbd5e1; }
+    .log-warn { color: var(--warn); background: rgba(250, 204, 21, 0.08); }
+    .log-error { color: var(--danger); background: rgba(248, 113, 113, 0.1); }
+
+    /* Right Pane: Live Preview */
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--panel-2);
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .preview-bar span.dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+    }
+
+    iframe#preview {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      main.workspace,
+      main.workspace.editor-collapsed {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .editor-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        height: 62vh;
+      }
+      main.workspace.editor-collapsed .editor-pane {
+        height: auto;
+      }
+      main.workspace.editor-collapsed .editor-pane .tabs-bar {
+        height: auto;
+        flex-direction: row;
+        padding: 4px 8px;
+      }
+      .preview-pane {
+        height: 55vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <span>Web Sandbox</span>
+      <span class="badge">HTML • CSS • JS</span>
+    </div>
+
+    <div class="actions">
+      <button id="runBtn" class="primary" title="Run code (Ctrl/Cmd + Enter)">▶ Run</button>
+
+      <label class="btn" title="Upload .html, .css, or .js file">
+        ↑ Upload File
+        <input type="file" id="fileInput" accept=".html,.htm,.css,.js,.mjs,.txt" />
+      </label>
+
+      <button id="downloadTabBtn" title="Download active tab file">↓ Download Tab</button>
+      <button id="downloadBundleBtn" title="Download combined standalone index.html">↓ Download HTML</button>
+
+      <div class="share-wrap">
+        <button id="shareBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Share code link">
+          🔗 Share ▾
+        </button>
+        <div class="share-menu" id="shareMenu" role="menu">
+          <div class="share-menu-title">Share Link</div>
+          <button class="share-item" type="button" id="copyLinkBtn">📋 Copy Link</button>
+          <a class="share-item" id="shareX" target="_blank" rel="noopener noreferrer">𝕏 Share on X</a>
+          <a class="share-item" id="shareLinkedIn" target="_blank" rel="noopener noreferrer">in Share on LinkedIn</a>
+          <a class="share-item" id="shareWhatsApp" target="_blank" rel="noopener noreferrer">💬 Share on WhatsApp</a>
+          <a class="share-item" id="shareReddit" target="_blank" rel="noopener noreferrer">👽 Share on Reddit</a>
+          <a class="share-item" id="shareEmail">✉️ Share via Email</a>
+        </div>
+      </div>
+
+      <button id="resetBtn" class="danger" title="Reset starter template">↺ Reset</button>
+
+      <label class="toggle">
+        <input type="checkbox" id="lineNumbersToggle" checked />
+        Line #s
+      </label>
+
+      <label class="toggle">
+        <input type="checkbox" id="autoRunToggle" checked />
+        Auto-run
+      </label>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="editor-pane">
+      <div class="tabs-bar">
+        <div class="tabs-left">
+          <button
+            id="collapseBtn"
+            class="collapse-btn"
+            title="Collapse editor pane"
+            aria-label="Toggle editor pane"
+            aria-expanded="true"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <div class="tabs" role="tablist">
+            <button class="tab-btn active" data-tab="html" role="tab" aria-selected="true">HTML</button>
+            <button class="tab-btn" data-tab="css" role="tab" aria-selected="false">CSS</button>
+            <button class="tab-btn" data-tab="js" role="tab" aria-selected="false">JS</button>
+          </div>
+        </div>
+        <div class="status-text" id="statusText">Saved locally</div>
+      </div>
+
+      <div class="code-area-wrap" id="codeAreaWrap">
+        <div class="editor-tab-panel active" data-panel="html">
+          <div class="gutter" id="htmlGutter" aria-hidden="true"></div>
+          <div class="editor-surface">
+            <textarea id="htmlEditor" class="code-editor" spellcheck="false" aria-label="HTML Editor"></textarea>
+            <div class="folded-overlay" id="htmlFoldOverlay"></div>
+          </div>
+        </div>
+        <div class="editor-tab-panel" data-panel="css">
+          <div class="gutter" id="cssGutter" aria-hidden="true"></div>
+          <div class="editor-surface">
+            <textarea id="cssEditor" class="code-editor" spellcheck="false" aria-label="CSS Editor"></textarea>
+            <div class="folded-overlay" id="cssFoldOverlay"></div>
+          </div>
+        </div>
+        <div class="editor-tab-panel" data-panel="js">
+          <div class="gutter" id="jsGutter" aria-hidden="true"></div>
+          <div class="editor-surface">
+            <textarea id="jsEditor" class="code-editor" spellcheck="false" aria-label="JavaScript Editor"></textarea>
+            <div class="folded-overlay" id="jsFoldOverlay"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="console-pane">
+        <div class="console-header">
+          <span>CONSOLE</span>
+          <button id="clearConsoleBtn">Clear</button>
+        </div>
+        <div class="console-logs" id="consoleLogs"></div>
+      </div>
+    </section>
+
+    <section class="preview-pane">
+      <div class="preview-bar">
+        <div><span class="dot"></span>Live Output</div>
+        <div id="activeFileLabel">Tab: index.html</div>
+      </div>
+      <iframe id="preview" sandbox="allow-scripts"></iframe>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "plain_web_playground_v1";
+
+    const CHEVRON_LEFT_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+    const CHEVRON_RIGHT_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+
+    const DEFAULT_CODE = {
+      html: `<div class="card">
+  <h1>Hello from Plain JS</h1>
+  <p>Edit the <strong>HTML</strong>, <strong>CSS</strong>, and <strong>JS</strong> tabs, upload a file, or download your work.</p>
+  <button id="counterBtn">Clicked 0 times</button>
+</div>`,
+      css: `body {
+  font-family: system-ui, -apple-system, sans-serif;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.card {
+  max-width: 420px;
+  padding: 2rem;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  border: 1px solid #e2e8f0;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin-bottom: 0.6rem;
+}
+
+p {
+  color: #475569;
+  line-height: 1.5;
+  margin-bottom: 1.2rem;
+}
+
+button {
+  background: #0284c7;
+  color: #fff;
+  border: none;
+  padding: 0.65rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0369a1;
+}`,
+      js: `let count = 0;
+const btn = document.getElementById("counterBtn");
+
+btn.addEventListener("click", () => {
+  count += 1;
+  btn.textContent = \`Clicked \${count} \${count === 1 ? "time" : "times"}\`;
+  console.log("Button clicked! Count:", count);
+});
+
+console.info("Sandbox ready.");`
+    };
+
+    const editors = {
+      html: document.getElementById("htmlEditor"),
+      css: document.getElementById("cssEditor"),
+      js: document.getElementById("jsEditor")
+    };
+
+    const gutters = {
+      html: document.getElementById("htmlGutter"),
+      css: document.getElementById("cssGutter"),
+      js: document.getElementById("jsGutter")
+    };
+
+    const foldOverlays = {
+      html: document.getElementById("htmlFoldOverlay"),
+      css: document.getElementById("cssFoldOverlay"),
+      js: document.getElementById("jsFoldOverlay")
+    };
+
+    const foldedStarts = {
+      html: new Set(),
+      css: new Set(),
+      js: new Set()
+    };
+
+    const panels = Array.from(document.querySelectorAll(".editor-tab-panel"));
+    const codeAreaWrap = document.getElementById("codeAreaWrap");
+    const lineNumbersToggle = document.getElementById("lineNumbersToggle");
+    const workspace = document.getElementById("workspace");
+    const collapseBtn = document.getElementById("collapseBtn");
+    const shareBtn = document.getElementById("shareBtn");
+    const shareMenu = document.getElementById("shareMenu");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+    const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+    const previewFrame = document.getElementById("preview");
+    const consoleLogs = document.getElementById("consoleLogs");
+    const statusText = document.getElementById("statusText");
+    const activeFileLabel = document.getElementById("activeFileLabel");
+    const autoRunToggle = document.getElementById("autoRunToggle");
+    const fileInput = document.getElementById("fileInput");
+
+    let activeTab = "html";
+    let debounceTimer = null;
+    let isEditorCollapsed = false;
+
+    function detectFoldRanges(lines) {
+      const ranges = new Map();
+      const braceStack = [];
+      const tagStack = [];
+      const voidTags = new Set([
+        "area", "base", "br", "col", "embed", "hr",
+        "img", "input", "link", "meta", "param", "source", "track", "wbr"
+      ]);
+
+      lines.forEach((line, idx) => {
+        const trimmed = line.trim();
+
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === "{") {
+            braceStack.push(idx);
+          } else if (ch === "}" && braceStack.length) {
+            const start = braceStack.pop();
+            if (idx > start) {
+              ranges.set(start, idx);
+            }
+          }
+        }
+
+        const openMatch = trimmed.match(/^<([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^>]*)?>$/);
+        const closeMatch = trimmed.match(/^<\/([a-zA-Z][a-zA-Z0-9-]*)>$/);
+
+        if (openMatch) {
+          const tag = openMatch[1].toLowerCase();
+          if (!voidTags.has(tag)) {
+            tagStack.push({ tag, line: idx });
+          }
+        } else if (closeMatch) {
+          const tag = closeMatch[1].toLowerCase();
+          for (let s = tagStack.length - 1; s >= 0; s--) {
+            if (tagStack[s].tag === tag) {
+              const opened = tagStack.splice(s, 1)[0];
+              if (idx > opened.line) {
+                ranges.set(opened.line, idx);
+              }
+              break;
+            }
+          }
+        }
+      });
+
+      return ranges;
+    }
+
+    function getHiddenLineSet(tabKey, lines) {
+      const ranges = detectFoldRanges(lines);
+      const hidden = new Set();
+      for (const startIdx of Array.from(foldedStarts[tabKey])) {
+        if (!ranges.has(startIdx)) {
+          foldedStarts[tabKey].delete(startIdx);
+        }
+      }
+      foldedStarts[tabKey].forEach((startIdx) => {
+        const endIdx = ranges.get(startIdx);
+        for (let i = startIdx + 1; i <= endIdx; i++) {
+          hidden.add(i);
+        }
+      });
+      return { ranges, hidden };
+    }
+
+    function toggleFoldAtLine(tabKey, lineIdx) {
+      if (foldedStarts[tabKey].has(lineIdx)) {
+        foldedStarts[tabKey].delete(lineIdx);
+      } else {
+        foldedStarts[tabKey].add(lineIdx);
+      }
+      renderGutterAndFolds(tabKey);
+    }
+
+    function renderGutterAndFolds(tabKey) {
+      const textarea = editors[tabKey];
+      const gutter = gutters[tabKey];
+      const overlay = foldOverlays[tabKey];
+      const lines = textarea.value.split("\n");
+      const { ranges, hidden } = getHiddenLineSet(tabKey, lines);
+
+      gutter.innerHTML = "";
+      lines.forEach((_, idx) => {
+        const row = document.createElement("div");
+        row.className = "gutter-row" + (hidden.has(idx) ? " hidden-line" : "");
+
+        const numSpan = document.createElement("span");
+        numSpan.className = "line-num";
+        numSpan.textContent = String(idx + 1);
+        row.appendChild(numSpan);
+
+        if (ranges.has(idx)) {
+          const isFolded = foldedStarts[tabKey].has(idx);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fold-btn";
+          btn.title = isFolded ? "Expand range" : "Collapse range";
+          btn.textContent = isFolded ? "▸" : "▾";
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleFoldAtLine(tabKey, idx);
+          });
+          row.appendChild(btn);
+        } else {
+          const spacer = document.createElement("span");
+          spacer.className = "fold-placeholder";
+          row.appendChild(spacer);
+        }
+
+        gutter.appendChild(row);
+      });
+
+      if (foldedStarts[tabKey].size > 0) {
+        textarea.classList.add("folded-active");
+        overlay.classList.add("visible");
+        overlay.innerHTML = "";
+
+        lines.forEach((line, idx) => {
+          if (hidden.has(idx)) return;
+          const lineDiv = document.createElement("div");
+          lineDiv.style.height = "calc(var(--editor-size) * var(--editor-lh))";
+          lineDiv.appendChild(document.createTextNode(line));
+
+          if (foldedStarts[tabKey].has(idx)) {
+            const endIdx = ranges.get(idx);
+            const pill = document.createElement("button");
+            pill.type = "button";
+            pill.className = "fold-pill";
+            pill.textContent = `▸ ${endIdx - idx} lines`;
+            pill.title = "Click to expand range";
+            pill.addEventListener("click", () => toggleFoldAtLine(tabKey, idx));
+            lineDiv.appendChild(pill);
+          }
+
+          overlay.appendChild(lineDiv);
+        });
+
+        overlay.scrollTop = textarea.scrollTop;
+        overlay.scrollLeft = textarea.scrollLeft;
+      } else {
+        textarea.classList.remove("folded-active");
+        overlay.classList.remove("visible");
+        overlay.innerHTML = "";
+      }
+
+      gutter.scrollTop = textarea.scrollTop;
+    }
+
+    function setLineNumbersVisible(visible) {
+      lineNumbersToggle.checked = visible;
+      codeAreaWrap.classList.toggle("hide-lines", !visible);
+    }
+
+    function encodeState(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeState(encoded) {
+      const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+      const binary = atob(padded);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const jsonStr = new TextDecoder().decode(bytes);
+      return JSON.parse(jsonStr);
+    }
+
+    function getShareUrl() {
+      const encoded = encodeState({
+        html: editors.html.value,
+        css: editors.css.value,
+        js: editors.js.value
+      });
+      const url = `${window.location.origin}${window.location.pathname}${window.location.search}#state=${encoded}`;
+      history.replaceState(null, "", `#state=${encoded}`);
+      return url;
+    }
+
+    function updateSocialLinks() {
+      const shareUrl = getShareUrl();
+      const text = "Check out this HTML/CSS/JS snippet in Web Sandbox:";
+      const encUrl = encodeURIComponent(shareUrl);
+      const encText = encodeURIComponent(text);
+
+      document.getElementById("shareX").href =
+        `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`;
+      document.getElementById("shareLinkedIn").href =
+        `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`;
+      document.getElementById("shareWhatsApp").href =
+        `https://wa.me/?text=${encodeURIComponent(`${text} ${shareUrl}`)}`;
+      document.getElementById("shareReddit").href =
+        `https://www.reddit.com/submit?url=${encUrl}&title=${encodeURIComponent("HTML/CSS/JS Sandbox Snippet")}`;
+      document.getElementById("shareEmail").href =
+        `mailto:?subject=${encodeURIComponent("HTML/CSS/JS Sandbox Snippet")}&body=${encodeURIComponent(`${text}\n\n${shareUrl}`)}`;
+    }
+
+    function setShareMenuOpen(open) {
+      shareMenu.classList.toggle("open", open);
+      shareBtn.setAttribute("aria-expanded", String(open));
+      if (open) {
+        updateSocialLinks();
+      }
+    }
+
+    function loadInitialCode() {
+      try {
+        const hash = window.location.hash || "";
+        const match = hash.match(/state=([A-Za-z0-9\-_]+)/);
+        if (match && match[1]) {
+          const shared = decodeState(match[1]);
+          return {
+            html: typeof shared.html === "string" ? shared.html : DEFAULT_CODE.html,
+            css: typeof shared.css === "string" ? shared.css : DEFAULT_CODE.css,
+            js: typeof shared.js === "string" ? shared.js : DEFAULT_CODE.js,
+            fromShare: true
+          };
+        }
+      } catch {
+        // Ignore malformed share hash and fall back to localStorage/default
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_CODE, fromShare: false };
+        const parsed = JSON.parse(raw);
+        return {
+          html: typeof parsed.html === "string" ? parsed.html : DEFAULT_CODE.html,
+          css: typeof parsed.css === "string" ? parsed.css : DEFAULT_CODE.css,
+          js: typeof parsed.js === "string" ? parsed.js : DEFAULT_CODE.js,
+          fromShare: false
+        };
+      } catch {
+        return { ...DEFAULT_CODE, fromShare: false };
+      }
+    }
+
+    function saveState() {
+      const payload = {
+        html: editors.html.value,
+        css: editors.css.value,
+        js: editors.js.value
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      statusText.textContent = "Saved locally";
+    }
+
+    function setEditorCollapsed(collapsed) {
+      isEditorCollapsed = collapsed;
+      workspace.classList.toggle("editor-collapsed", collapsed);
+      collapseBtn.setAttribute("aria-expanded", String(!collapsed));
+      if (collapsed) {
+        collapseBtn.innerHTML = CHEVRON_RIGHT_SVG;
+        collapseBtn.title = "Expand editor pane";
+      } else {
+        collapseBtn.innerHTML = CHEVRON_LEFT_SVG;
+        collapseBtn.title = "Collapse editor pane";
+        editors[activeTab].focus();
+      }
+    }
+
+    function setActiveTab(tabName) {
+      if (!editors[tabName]) return;
+      activeTab = tabName;
+
+      tabButtons.forEach((btn) => {
+        const isSelected = btn.dataset.tab === tabName;
+        btn.classList.toggle("active", isSelected);
+        btn.setAttribute("aria-selected", String(isSelected));
+      });
+
+      panels.forEach((panel) => {
+        panel.classList.toggle("active", panel.dataset.panel === tabName);
+      });
+
+      renderGutterAndFolds(tabName);
+
+      const fileMap = { html: "index.html", css: "styles.css", js: "script.js" };
+      activeFileLabel.textContent = `Tab: ${fileMap[tabName]}`;
+      if (!isEditorCollapsed) {
+        editors[tabName].focus();
+      }
+    }
+
+    function appendConsole(level, args) {
+      const entry = document.createElement("div");
+      entry.className = `log-entry log-${level}`;
+      const formatted = args
+        .map((item) => {
+          if (typeof item === "object" && item !== null) {
+            try {
+              return JSON.stringify(item, null, 2);
+            } catch {
+              return String(item);
+            }
+          }
+          return String(item);
+        })
+        .join(" ");
+      entry.textContent = `[${level.toUpperCase()}] ${formatted}`;
+      consoleLogs.appendChild(entry);
+      consoleLogs.scrollTop = consoleLogs.scrollHeight;
+    }
+
+    function buildSrcDoc(htmlCode, cssCode, jsCode) {
+      const consoleBridge = `
+<script>
+  (function() {
+    const send = (level, args) => {
+      parent.postMessage({ source: "sandbox-console", level, args }, "*");
+    };
+    ["log", "info", "warn", "error"].forEach((method) => {
+      const orig = console[method].bind(console);
+      console[method] = (...args) => {
+        orig(...args);
+        send(method === "info" ? "log" : method, args.map(a => {
+          if (a instanceof Error) return a.stack || a.message;
+          if (typeof a === "object" && a !== null) {
+            try { return JSON.parse(JSON.stringify(a)); } catch { return String(a); }
+          }
+          return a;
+        }));
+      };
+    });
+    window.addEventListener("error", (e) => {
+      send("error", [e.message + (e.lineno ? " (line " + e.lineno + ")" : "")]);
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      send("error", ["Unhandled Promise Rejection: " + (e.reason && e.reason.message ? e.reason.message : e.reason)]);
+    });
+  })();
+<\/script>`;
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>${cssCode}</style>
+</head>
+<body>
+  ${htmlCode}
+  ${consoleBridge}
+  <script>
+    try {
+      ${jsCode}
+    } catch (err) {
+      console.error(err && err.stack ? err.stack : err);
+    }
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function runCode() {
+      saveState();
+      consoleLogs.innerHTML = "";
+      previewFrame.srcdoc = buildSrcDoc(
+        editors.html.value,
+        editors.css.value,
+        editors.js.value
+      );
+    }
+
+    function triggerDownload(filename, content, mimeType = "text/plain;charset=utf-8") {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    collapseBtn.addEventListener("click", () => {
+      setEditorCollapsed(!isEditorCollapsed);
+    });
+
+    lineNumbersToggle.addEventListener("change", () => {
+      setLineNumbersVisible(lineNumbersToggle.checked);
+    });
+
+    shareBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !shareMenu.classList.contains("open");
+      setShareMenuOpen(willOpen);
+    });
+
+    copyLinkBtn.addEventListener("click", async () => {
+      const shareUrl = getShareUrl();
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        statusText.textContent = "Share link copied!";
+      } catch {
+        prompt("Copy this shareable link:", shareUrl);
+        statusText.textContent = "Share link ready";
+      }
+      setShareMenuOpen(false);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!shareMenu.contains(e.target) && e.target !== shareBtn) {
+        setShareMenuOpen(false);
+      }
+    });
+
+    Object.entries(editors).forEach(([tabKey, textarea]) => {
+      textarea.addEventListener("scroll", () => {
+        gutters[tabKey].scrollTop = textarea.scrollTop;
+        foldOverlays[tabKey].scrollTop = textarea.scrollTop;
+        foldOverlays[tabKey].scrollLeft = textarea.scrollLeft;
+      });
+
+      textarea.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          runCode();
+          return;
+        }
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const start = textarea.selectionStart;
+          const end = textarea.selectionEnd;
+          textarea.value =
+            textarea.value.substring(0, start) + "  " + textarea.value.substring(end);
+          textarea.selectionStart = textarea.selectionEnd = start + 2;
+          textarea.dispatchEvent(new Event("input"));
+        }
+      });
+
+      textarea.addEventListener("input", () => {
+        renderGutterAndFolds(tabKey);
+        statusText.textContent = "Unsaved changes...";
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          saveState();
+          if (autoRunToggle.checked) {
+            runCode();
+          }
+        }, 350);
+      });
+    });
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+    });
+
+    document.getElementById("runBtn").addEventListener("click", runCode);
+
+    document.getElementById("clearConsoleBtn").addEventListener("click", () => {
+      consoleLogs.innerHTML = "";
+    });
+
+    document.getElementById("downloadTabBtn").addEventListener("click", () => {
+      const meta = {
+        html: { name: "index.html", mime: "text/html;charset=utf-8" },
+        css: { name: "styles.css", mime: "text/css;charset=utf-8" },
+        js: { name: "script.js", mime: "application/javascript;charset=utf-8" }
+      }[activeTab];
+      triggerDownload(meta.name, editors[activeTab].value, meta.mime);
+    });
+
+    document.getElementById("downloadBundleBtn").addEventListener("click", () => {
+      const bundled = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exported Project</title>
+  <style>
+${editors.css.value}
+  </style>
+</head>
+<body>
+${editors.html.value}
+  <script>
+${editors.js.value}
+  <\/script>
+</body>
+</html>`;
+      triggerDownload("index.html", bundled, "text/html;charset=utf-8");
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        const lower = file.name.toLowerCase();
+        let targetTab = activeTab;
+
+        if (lower.endsWith(".css")) targetTab = "css";
+        else if (lower.endsWith(".js") || lower.endsWith(".mjs")) targetTab = "js";
+        else if (lower.endsWith(".html") || lower.endsWith(".htm")) targetTab = "html";
+
+        foldedStarts[targetTab].clear();
+        editors[targetTab].value = text;
+        renderGutterAndFolds(targetTab);
+        if (isEditorCollapsed) setEditorCollapsed(false);
+        setActiveTab(targetTab);
+        runCode();
+        statusText.textContent = `Loaded ${file.name}`;
+      };
+      reader.readAsText(file);
+      fileInput.value = "";
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Reset HTML, CSS, and JS back to the starter template?")) return;
+      Object.keys(foldedStarts).forEach((k) => foldedStarts[k].clear());
+      editors.html.value = DEFAULT_CODE.html;
+      editors.css.value = DEFAULT_CODE.css;
+      editors.js.value = DEFAULT_CODE.js;
+      Object.keys(editors).forEach(renderGutterAndFolds);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      runCode();
+    });
+
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (data && data.source === "sandbox-console") {
+        appendConsole(data.level, data.args || []);
+      }
+    });
+
+    // Initialize
+    const initial = loadInitialCode();
+    editors.html.value = initial.html;
+    editors.css.value = initial.css;
+    editors.js.value = initial.js;
+    Object.keys(editors).forEach(renderGutterAndFolds);
+    setLineNumbersVisible(true);
+    setActiveTab("html");
+    runCode();
+    if (initial.fromShare) {
+      statusText.textContent = "Loaded from share link";
+    }
+  </script>
+</body>
+</html>

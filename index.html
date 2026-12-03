@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi Web Tool</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --surface-3: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --border: #2b3548;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* --- Header --- */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    nav.main-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .nav-link {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .nav-link.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    /* --- Main & Separate Page Views --- */
+    main {
+      flex: 1;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 2.5rem;
+    }
+
+    .page-view {
+      display: none;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .page-view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breadcrumb {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+
+    .page-top h1 {
+      font-size: 1.6rem;
+      line-height: 1.25;
+    }
+
+    .page-top p {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 0.2rem;
+    }
+
+    /* Home Directory Grid */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tool-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .tool-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+
+    .tool-card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .tool-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Tool Workspace Layout */
+    .workspace-2 {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.35rem;
+      align-items: start;
+    }
+
+    @media (max-width: 840px) {
+      .workspace-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card-box, .sidebar-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+    }
+
+    .preview-stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 440px;
+      border-radius: 6px;
+      background: repeating-conic-gradient(#1f2937 0% 25%, #0b1120 0% 50%) 50% / 20px 20px;
+    }
+
+    .sidebar-box {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    button.btn, label.btn, a.btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--surface-3);
+      padding: 0.52rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: background 0.15s ease;
+    }
+
+    button.btn:hover, label.btn:hover, a.btn:hover {
+      background: var(--surface-3);
+    }
+
+    button.btn.primary, label.btn.primary, a.btn.primary {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    button.btn.primary:hover, label.btn.primary:hover, a.btn.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Audio */
+    .audio-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .track-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.7rem 0;
+      cursor: pointer;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Color Palette */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .swatch {
+      height: 150px;
+      border-radius: 10px;
+      padding: 0.75rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.02);
+    }
+
+    /* Text & JSON Tools */
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      resize: vertical;
+      margin-bottom: 0.85rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-line {
+      margin-top: 0.75rem;
+      font-size: 0.86rem;
+      color: var(--accent);
+      min-height: 1.25em;
+    }
+
+    /* Legal Pages */
+    .legal-box h2 {
+      font-size: 1.1rem;
+      margin: 1.1rem 0 0.4rem;
+      color: var(--text);
+    }
+
+    .legal-box h2:first-child {
+      margin-top: 0;
+    }
+
+    .legal-box p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 0.65rem;
+    }
+
+    /* --- Footer --- */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 2rem 1.25rem 1.25rem;
+      margin-top: auto;
+    }
+
+    .footer-grid {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .footer-brand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .footer-about p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      max-width: 380px;
+    }
+
+    .footer-col h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      margin-bottom: 0.75rem;
+    }
+
+    .footer-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .footer-list button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      transition: color 0.15s ease;
+    }
+
+    .footer-list button:hover {
+      color: var(--accent);
+    }
+
+    .footer-bottom {
+      max-width: 1140px;
+      margin: 1rem auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="brand" data-page="home">
+        <span class="brand-dot"></span>
+        <span>Multi Web Tool</span>
+      </div>
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <button class="nav-link active" data-page="home">Home</button>
+        <button class="nav-link" data-page="image-editor">Image Editor</button>
+        <button class="nav-link" data-page="audio-editor">Audio Editor</button>
+        <button class="nav-link" data-page="color-palette">Color Palette</button>
+        <button class="nav-link" data-page="json-formatter">JSON Formatter</button>
+        <button class="nav-link" data-page="text-counter">Text Counter</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT (SEPARATE PAGES) -->
+  <main>
+    <!-- PAGE 0: HOME -->
+    <section id="page-home" class="page-view active">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Overview</div>
+          <h1>Browser-Based Tools</h1>
+          <p>Select any tool below or from the top navigation bar to open its dedicated page.</p>
+        </div>
+      </div>
+
+      <div class="tools-grid">
+        <article class="tool-card">
+          <div>
+            <span class="tool-badge">Tool</span>
+            <h2>Image Editor</h2>
+            <p>Adjust brightness, contrast, saturation, and grayscale, rotate images, and export as PNG.</p>
+          </div>
+          <a class="btn primary" href="ImageEditor.html">Open Image Editor</a>
+        </article>
+
+        <article class="tool-card">
+          <div>
+            <span class="tool-badge">Tool</span>
+            <h2>Audio Extractor</h2>
+            <p>Extract audio tracks from video files and save them as standalone sound files right in your browser.</p>
+          </div>
+          <a class="btn primary" href="AudioExtractor.html">Open Audio Extractor</a>
+        </article>
+
+        <article class="tool-card">
+          <div>
+            <span class="tool-badge">Tool</span>
+            <h2>Quick Web Tool / HTML viewer</h2>
+            <p>Run lightweight HTML, CSS, and JavaScript snippets in a live browser preview right from this web tool.</p>
+          </div>
+          <a class="btn primary" href="QuickWebTool.html">Open Quick Web Viewer</a>
+        </article>
+
+        <article class="tool-card">
+          <div>
+            <span class="tool-badge">Tool</span>
+            <h2>Haker Loop Studio</h2>
+            <p>Generate looping video clips with custom colors, numbers, text, and icons using Haker Loop Studio.</p>
+          </div>
+          <a class="btn primary" href="HackerLoopStudio.html">Open Haker Loop Studio</a>
+        </article>
+
+        <article class="tool-card">
+          <div>
+            <span class="tool-badge">Tool</span>
+            <h2>Background Remover Editor</h2>
+            <p>Remove image backgrounds and refine cutouts in a browser editor for clean transparent or custom-backed visuals.</p>
+          </div>
+          <a class="btn primary" href="BackgroundRemover.html">Open Background Remover Editor</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- PAGE 1: IMAGE EDITOR -->
+    <section id="page-image-editor" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Tool 01 / Image Editor</div>
+          <h1>Image Editor</h1>
+          <p>Edit filters and rotation locally on an HTML5 Canvas and download your result.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+          <label class="btn primary">
+            Upload Image
+            <input type="file" id="img-upload" accept="image/*" />
+          </label>
+          <button class="btn primary" id="img-export">Export PNG</button>
+        </div>
+      </div>
+
+      <div class="workspace-2">
+        <div class="card-box">
+          <div class="preview-stage">
+            <canvas id="img-canvas" width="600" height="360"></canvas>
+          </div>
+        </div>
+
+        <div class="sidebar-box">
+          <div class="field">
+            <label>Brightness <span id="lbl-brightness">100%</span></label>
+            <input type="range" id="filter-brightness" min="0" max="200" value="100" />
+          </div>
+          <div class="field">
+            <label>Contrast <span id="lbl-contrast">100%</span></label>
+            <input type="range" id="filter-contrast" min="0" max="200" value="100" />
+          </div>
+          <div class="field">
+            <label>Saturation <span id="lbl-saturate">100%</span></label>
+            <input type="range" id="filter-saturate" min="0" max="200" value="100" />
+          </div>
+          <div class="field">
+            <label>Grayscale <span id="lbl-grayscale">0%</span></label>
+            <input type="range" id="filter-grayscale" min="0" max="100" value="0" />
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="rot-left">Rotate -90°</button>
+            <button class="btn" id="rot-right">Rotate +90°</button>
+            <button class="btn" id="img-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: AUDIO EDITOR -->
+    <section id="page-audio-editor" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Tool 02 / Audio Editor</div>
+          <h1>Audio Editor</h1>
+          <p>Preview audio files, adjust speed and volume, and set start/end trim points.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+          <label class="btn primary">
+            Upload Audio
+            <input type="file" id="audio-upload" accept="audio/*" />
+          </label>
+        </div>
+      </div>
+
+      <div class="workspace-2">
+        <div class="card-box audio-stage">
+          <div>
+            <strong id="audio-title">No audio loaded</strong>
+            <p style="color: var(--muted); font-size: 0.86rem;">Choose an MP3, WAV, or OGG file to start.</p>
+          </div>
+
+          <div class="track-box">
+            <div class="progress-track" id="audio-seek">
+              <div class="progress-bar" id="audio-progress"></div>
+            </div>
+            <div class="time-row">
+              <span id="audio-now">00:00</span>
+              <span id="audio-total">00:00</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn primary" id="audio-play">Play</button>
+            <button class="btn" id="audio-pause">Pause</button>
+            <button class="btn" id="audio-stop">Stop</button>
+          </div>
+          <audio id="audio-el"></audio>
+        </div>
+
+        <div class="sidebar-box">
+          <div class="field">
+            <label>Volume <span id="lbl-vol">100%</span></label>
+            <input type="range" id="audio-vol" min="0" max="100" value="100" />
+          </div>
+          <div class="field">
+            <label>Playback Speed <span id="lbl-spd">1.0x</span></label>
+            <input type="range" id="audio-spd" min="0.5" max="2" step="0.1" value="1" />
+          </div>
+          <div class="field">
+            <label>Trim Start <span id="lbl-start">0s</span></label>
+            <input type="range" id="audio-start" min="0" max="60" step="0.5" value="0" />
+          </div>
+          <div class="field">
+            <label>Trim End <span id="lbl-end">60s</span></label>
+            <input type="range" id="audio-end" min="0" max="60" step="0.5" value="60" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: COLOR PALETTE -->
+    <section id="page-color-palette" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Tool 03 / Color Palette</div>
+          <h1>Color Palette Generator</h1>
+          <p>Generate fresh color combinations and click any swatch to copy its HEX value.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+          <button class="btn primary" id="palette-generate">New Palette</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="palette-grid" id="palette-grid"></div>
+        <div class="status-line" id="palette-status"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: JSON FORMATTER -->
+    <section id="page-json-formatter" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Tool 04 / JSON Formatter</div>
+          <h1>JSON Formatter & Validator</h1>
+          <p>Paste JSON below to validate syntax, beautify with 2-space indentation, or minify.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <textarea id="json-box" placeholder='{"name":"Creator Toolkit","tools":5,"offline":true}'></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-format">Beautify JSON</button>
+          <button class="btn" id="btn-minify">Minify JSON</button>
+          <button class="btn" id="btn-sample-json">Load Sample</button>
+          <button class="btn" id="btn-clear-json">Clear</button>
+        </div>
+        <div class="status-line" id="json-status"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: TEXT COUNTER -->
+    <section id="page-text-counter" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Tool 05 / Text Counter</div>
+          <h1>Text & Word Counter</h1>
+          <p>Track word count, characters, sentences, and estimated reading time in real time.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-words">0</div>
+            <div class="stat-label">Words</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-chars">0</div>
+            <div class="stat-label">Characters</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-sentences">0</div>
+            <div class="stat-label">Sentences</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-readtime">0 min</div>
+            <div class="stat-label">Read Time (~200 wpm)</div>
+          </div>
+        </div>
+
+        <textarea id="text-input" placeholder="Type or paste your text here..."></textarea>
+        <div class="btn-row">
+          <button class="btn" id="btn-upper">UPPERCASE</button>
+          <button class="btn" id="btn-lower">lowercase</button>
+          <button class="btn" id="btn-clear-text">Clear Text</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEGAL PAGE: TERMS & CONDITIONS -->
+    <section id="page-terms" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Legal</div>
+          <h1>Terms & Conditions</h1>
+          <p>Guidelines for using Creator's Toolkit.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+        </div>
+      </div>
+
+      <div class="card-box legal-box">
+        <h2>1. Use of Tools</h2>
+        <p>Creator's Toolkit provides browser-based utilities for editing images, previewing audio, generating color palettes, formatting JSON, and analyzing text. You are responsible for the files and content you process.</p>
+        <h2>2. No Warranty</h2>
+        <p>All tools are provided "as is" without warranties of any kind. Always keep backups of important media and data before editing or exporting.</p>
+        <h2>3. Acceptable Use</h2>
+        <p>Do not use these tools to process unlawful, harmful, or infringing content.</p>
+      </div>
+    </section>
+
+    <!-- LEGAL PAGE: PRIVACY POLICY -->
+    <section id="page-privacy" class="page-view">
+      <div class="page-top">
+        <div>
+          <div class="breadcrumb">Legal</div>
+          <h1>Privacy Policy</h1>
+          <p>How your files and data are handled.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-page="home">Back to Home</button>
+        </div>
+      </div>
+
+      <div class="card-box legal-box">
+        <h2>1. Local Browser Processing</h2>
+        <p>Images, audio files, text, and JSON entered into this site are processed locally in your browser via JavaScript and are not uploaded to a remote server by this template.</p>
+        <h2>2. Cookies & Tracking</h2>
+        <p>This static template does not set tracking cookies or collect personal account information by default.</p>
+        <h2>3. Clipboard Access</h2>
+        <p>When you click a color swatch in the Color Palette tool, the HEX code is copied to your device clipboard only at your action.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-about">
+        <div class="footer-brand">Multi Web Tool</div>
+        <p>Use five lightweight browser tools with dedicated views for everyday media, text, and color tasks.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Quick Links</h3>
+        <ul class="footer-list">
+          <li><button data-page="home">Home</button></li>
+          <li><button data-page="image-editor">Image Editor</button></li>
+          <li><button data-page="audio-editor">Audio Editor</button></li>
+          <li><button data-page="color-palette">Color Palette</button></li>
+          <li><button data-page="json-formatter">JSON Formatter</button></li>
+          <li><button data-page="text-counter">Text Counter</button></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Legal</h3>
+        <ul class="footer-list">
+          <li><button data-page="terms">Terms & Conditions</button></li>
+          <li><button data-page="privacy">Privacy Policy</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>Multi Web Tool &copy; 2026</span>
+      <span>This multi-tool web workspace is designed to streamline everyday tasks within a single, unified platform.</span>
+    </div>
+  </footer>
+
+  <script>
+    // --- Multi-Page View Switcher ---
+    const pageTriggers = document.querySelectorAll('[data-page]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const pageViews = document.querySelectorAll('.page-view');
+
+    function showPage(pageId) {
+      pageViews.forEach(view => view.classList.remove('active'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.add('active');
+
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.dataset.page === pageId);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    pageTriggers.forEach(el => {
+      el.addEventListener('click', e => {
+        if (el.tagName === 'A') e.preventDefault();
+        showPage(el.dataset.page);
+      });
+    });
+
+    // --- Tool 1: Image Editor ---
+    const imgCanvas = document.getElementById('img-canvas');
+    const imgCtx = imgCanvas.getContext('2d');
+    const bInput = document.getElementById('filter-brightness');
+    const cInput = document.getElementById('filter-contrast');
+    const sInput = document.getElementById('filter-saturate');
+    const gInput = document.getElementById('filter-grayscale');
+
+    let loadedImage = new Image();
+    let imgRotation = 0;
+
+    function drawPlaceholderCanvas() {
+      imgCanvas.width = 600;
+      imgCanvas.height = 360;
+      const g = imgCtx.createLinearGradient(0, 0, 600, 360);
+      g.addColorStop(0, '#0284c7');
+      g.addColorStop(1, '#7c3aed');
+      imgCtx.fillStyle = g;
+      imgCtx.fillRect(0, 0, 600, 360);
+      imgCtx.fillStyle = '#ffffff';
+      imgCtx.font = 'bold 24px system-ui, sans-serif';
+      imgCtx.textAlign = 'center';
+      imgCtx.fillText('Image Editor Canvas', 300, 170);
+      imgCtx.font = '15px system-ui, sans-serif';
+      imgCtx.fillStyle = 'rgba(255,255,255,0.85)';
+      imgCtx.fillText('Upload an image or test the filter sliders', 300, 202);
+    }
+
+    function renderCanvas() {
+      document.getElementById('lbl-brightness').textContent = `${bInput.value}%`;
+      document.getElementById('lbl-contrast').textContent = `${cInput.value}%`;
+      document.getElementById('lbl-saturate').textContent = `${sInput.value}%`;
+      document.getElementById('lbl-grayscale').textContent = `${gInput.value}%`;
+
+      if (!loadedImage.src) {
+        drawPlaceholderCanvas();
+        return;
+      }
+
+      const scale = Math.min(1, 620 / loadedImage.width);
+      const w = loadedImage.width * scale;
+      const h = loadedImage.height * scale;
+      const swap = Math.abs(imgRotation % 180) === 90;
+
+      imgCanvas.width = swap ? h : w;
+      imgCanvas.height = swap ? w : h;
+
+      imgCtx.save();
+      imgCtx.clearRect(0, 0, imgCanvas.width, imgCanvas.height);
+      imgCtx.translate(imgCanvas.width / 2, imgCanvas.height / 2);
+      imgCtx.rotate((imgRotation * Math.PI) / 180);
+      imgCtx.filter = `brightness(${bInput.value}%) contrast(${cInput.value}%) saturate(${sInput.value}%) grayscale(${gInput.value}%)`;
+      imgCtx.drawImage(loadedImage, -w / 2, -h / 2, w, h);
+      imgCtx.restore();
+    }
+
+    document.getElementById('img-upload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        loadedImage = new Image();
+        loadedImage.onload = () => {
+          imgRotation = 0;
+          renderCanvas();
+        };
+        loadedImage.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    [bInput, cInput, sInput, gInput].forEach(el => el.addEventListener('input', renderCanvas));
+
+    document.getElementById('rot-left').addEventListener('click', () => {
+      imgRotation = (imgRotation - 90 + 360) % 360;
+      renderCanvas();
+    });
+
+    document.getElementById('rot-right').addEventListener('click', () => {
+      imgRotation = (imgRotation + 90) % 360;
+      renderCanvas();
+    });
+
+    document.getElementById('img-reset').addEventListener('click', () => {
+      bInput.value = 100;
+      cInput.value = 100;
+      sInput.value = 100;
+      gInput.value = 0;
+      imgRotation = 0;
+      renderCanvas();
+    });
+
+    document.getElementById('img-export').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'edited-image.png';
+      a.href = imgCanvas.toDataURL('image/png');
+      a.click();
+    });
+
+    drawPlaceholderCanvas();
+
+    // --- Tool 2: Audio Editor ---
+    const audioEl = document.getElementById('audio-el');
+    const startSlider = document.getElementById('audio-start');
+    const endSlider = document.getElementById('audio-end');
+
+    function fmtSec(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    document.getElementById('audio-upload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      audioEl.src = URL.createObjectURL(file);
+      document.getElementById('audio-title').textContent = file.name;
+    });
+
+    audioEl.addEventListener('loadedmetadata', () => {
+      const d = Math.floor(audioEl.duration) || 60;
+      document.getElementById('audio-total').textContent = fmtSec(audioEl.duration);
+      startSlider.max = d;
+      startSlider.value = 0;
+      endSlider.max = d;
+      endSlider.value = d;
+      document.getElementById('lbl-start').textContent = '0s';
+      document.getElementById('lbl-end').textContent = `${d}s`;
+    });
+
+    audioEl.addEventListener('timeupdate', () => {
+      const start = parseFloat(startSlider.value) || 0;
+      const end = parseFloat(endSlider.value) || audioEl.duration || 0;
+      if (end > start && audioEl.currentTime >= end) {
+        audioEl.pause();
+        audioEl.currentTime = start;
+      }
+      document.getElementById('audio-now').textContent = fmtSec(audioEl.currentTime);
+      const pct = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
+      document.getElementById('audio-progress').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    });
+
+    document.getElementById('audio-seek').addEventListener('click', e => {
+      if (!audioEl.duration) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      audioEl.currentTime = ((e.clientX - rect.left) / rect.width) * audioEl.duration;
+    });
+
+    document.getElementById('audio-play').addEventListener('click', () => {
+      if (!audioEl.src) return;
+      const start = parseFloat(startSlider.value) || 0;
+      if (audioEl.currentTime < start) audioEl.currentTime = start;
+      audioEl.play();
+    });
+
+    document.getElementById('audio-pause').addEventListener('click', () => audioEl.pause());
+
+    document.getElementById('audio-stop').addEventListener('click', () => {
+      audioEl.pause();
+      audioEl.currentTime = parseFloat(startSlider.value) || 0;
+    });
+
+    document.getElementById('audio-vol').addEventListener('input', e => {
+      audioEl.volume = e.target.value / 100;
+      document.getElementById('lbl-vol').textContent = `${e.target.value}%`;
+    });
+
+    document.getElementById('audio-spd').addEventListener('input', e => {
+      audioEl.playbackRate = parseFloat(e.target.value);
+      document.getElementById('lbl-spd').textContent = `${Number(e.target.value).toFixed(1)}x`;
+    });
+
+    startSlider.addEventListener('input', () => {
+      if (parseFloat(startSlider.value) >= parseFloat(endSlider.value)) {
+        endSlider.value = startSlider.value;
+      }
+      document.getElementById('lbl-start').textContent = `${startSlider.value}s`;
+      document.getElementById('lbl-end').textContent = `${endSlider.value}s`;
+    });
+
+    endSlider.addEventListener('input', () => {
+      if (parseFloat(endSlider.value) <= parseFloat(startSlider.value)) {
+        startSlider.value = endSlider.value;
+      }
+      document.getElementById('lbl-start').textContent = `${startSlider.value}s`;
+      document.getElementById('lbl-end').textContent = `${endSlider.value}s`;
+    });
+
+    // --- Tool 3: Color Palette ---
+    const paletteGrid = document.getElementById('palette-grid');
+    const paletteStatus = document.getElementById('palette-status');
+
+    function makePalette() {
+      paletteGrid.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const hex = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+        const card = document.createElement('div');
+        card.className = 'swatch';
+        card.style.background = hex;
+        card.innerHTML = `<span>${hex}</span><span>Copy</span>`;
+        card.addEventListener('click', () => {
+          navigator.clipboard?.writeText(hex);
+          paletteStatus.textContent = `Copied ${hex} to clipboard.`;
+        });
+        paletteGrid.appendChild(card);
+      }
+      paletteStatus.textContent = 'Click any color swatch to copy HEX.';
+    }
+
+    document.getElementById('palette-generate').addEventListener('click', makePalette);
+    makePalette();
+
+    // --- Tool 4: JSON Formatter ---
+    const jsonBox = document.getElementById('json-box');
+    const jsonStatus = document.getElementById('json-status');
+
+    document.getElementById('btn-format').addEventListener('click', () => {
+      try {
+        jsonBox.value = JSON.stringify(JSON.parse(jsonBox.value), null, 2);
+        jsonStatus.textContent = 'Formatted valid JSON.';
+      } catch (err) {
+        jsonStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('btn-minify').addEventListener('click', () => {
+      try {
+        jsonBox.value = JSON.stringify(JSON.parse(jsonBox.value));
+        jsonStatus.textContent = 'Minified valid JSON.';
+      } catch (err) {
+        jsonStatus.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('btn-sample-json').addEventListener('click', () => {
+      jsonBox.value = JSON.stringify({
+        site: "Creator's Toolkit",
+        totalTools: 5,
+        tools: ["Image Editor", "Audio Editor", "Color Palette", "JSON Formatter", "Text Counter"]
+      }, null, 2);
+      jsonStatus.textContent = 'Loaded sample JSON.';
+    });
+
+    document.getElementById('btn-clear-json').addEventListener('click', () => {
+      jsonBox.value = '';
+      jsonStatus.textContent = '';
+    });
+
+    // --- Tool 5: Text Counter ---
+    const textInput = document.getElementById('text-input');
+
+    function updateTextStats() {
+      const txt = textInput.value;
+      const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      const chars = txt.length;
+      const sentences = txt.trim() ? (txt.match(/[^.!?]+[.!?]+(\s|$)/g) || (txt.trim() ? [txt] : [])).length : 0;
+      const mins = Math.max(0, Math.ceil(words / 200));
+
+      document.getElementById('stat-words').textContent = words;
+      document.getElementById('stat-chars').textContent = chars;
+      document.getElementById('stat-sentences').textContent = sentences;
+      document.getElementById('stat-readtime').textContent = `${mins} min`;
+    }
+
+    textInput.addEventListener('input', updateTextStats);
+
+    document.getElementById('btn-upper').addEventListener('click', () => {
+      textInput.value = textInput.value.toUpperCase();
+      updateTextStats();
+    });
+
+    document.getElementById('btn-lower').addEventListener('click', () => {
+      textInput.value = textInput.value.toLowerCase();
+      updateTextStats();
+    });
+
+    document.getElementById('btn-clear-text').addEventListener('click', () => {
+      textInput.value = '';
+      updateTextStats();
+    });
+  </script>
+</body>
+</html>

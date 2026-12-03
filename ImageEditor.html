@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelCraft Studio - Image Viewer & Editor</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Cropper.js for professional crop & resize features -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Custom range slider styling */
+        input[type=range] {
+            accent-color: #6366f1;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-dark-900 text-slate-100 min-h-screen flex flex-col overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-y-[-200%] opacity-0 transition-all duration-300 px-5 py-3 rounded-xl shadow-2xl glass-panel text-sm font-medium flex items-center space-x-3 border-l-4 border-indigo-500">
+        <i id="toast-icon" class="fas fa-info-circle text-indigo-400"></i>
+        <span id="toast-message">Notification message here</span>
+    </div>
+
+
+
+    <!-- Header / Navbar -->
+    <header class="glass-panel sticky top-0 z-40 px-6 py-4 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-indigo-600 to-violet-500 p-2.5 rounded-xl shadow-lg shadow-indigo-500/30 flex items-center justify-center">
+                <i class="fas fa-wand-magic-sparkles text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">PixelCraft Studio</h1>
+                <p class="text-xs text-slate-400">Advanced Web Image Suite</p>
+            </div>
+        </div>
+
+
+
+        <!-- Top Actions -->
+        <div class="flex items-center space-x-3">
+            <button id="btn-new" onclick="triggerFileInput()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-sm font-medium transition-all duration-200 flex items-center space-x-2 border border-slate-700 hover:border-slate-600 shadow-sm">
+                <i class="fas fa-folder-open text-indigo-400"></i>
+                <span class="hidden sm:inline">Open Image</span>
+            </button>
+            <button id="btn-reset" onclick="resetAllChanges()" disabled class="px-4 py-2 bg-slate-800/50 hover:bg-slate-800 text-slate-400 hover:text-slate-200 rounded-xl text-sm font-medium transition-all duration-200 flex items-center space-x-2 border border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed">
+                <i class="fas fa-rotate-left"></i>
+                <span class="hidden sm:inline">Reset</span>
+            </button>
+            <div class="h-6 w-[1px] bg-slate-700 mx-1"></div>
+            <button id="btn-download" onclick="openExportModal()" disabled class="px-5 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-sm font-semibold transition-all duration-200 flex items-center space-x-2 shadow-lg shadow-indigo-600/30 disabled:opacity-40 disabled:cursor-not-allowed transform active:scale-95">
+                <i class="fas fa-download"></i>
+                <span>Export</span>
+            </button>
+        </div>
+    </header>
+
+
+
+    <!-- Hidden File Input -->
+    <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+
+
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 flex flex-col lg:flex-row relative overflow-hidden">
+        
+        <!-- Dropzone / Empty State View -->
+        <div id="dropzone-view" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 bg-dark-900/95 transition-opacity duration-300">
+            <div id="drop-area" class="w-full max-w-xl p-12 rounded-3xl border-2 border-dashed border-indigo-500/40 hover:border-indigo-500 bg-dark-800/50 hover:bg-dark-800/80 transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xl shadow-indigo-500/10" onclick="triggerFileInput()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+                <div class="w-20 h-20 rounded-2xl bg-indigo-600/10 group-hover:bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-3xl mb-6 transition-all duration-300 transform group-hover:scale-110">
+                    <i class="fas fa-cloud-arrow-up"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-200 mb-2">Drop your image here, or <span class="text-indigo-400 group-hover:underline">browse</span></h2>
+                <p class="text-sm text-slate-400 max-w-sm mb-6">Supports PNG, JPEG, WebP, GIF and SVG formats up to high resolutions.</p>
+                <div class="flex items-center space-x-4 text-xs text-slate-500">
+                    <span class="flex items-center"><i class="fas fa-shield-halved mr-1.5 text-indigo-400"></i> Secure & Client-side</span>
+                    <span class="flex items-center"><i class="fas fa-bolt mr-1.5 text-indigo-400"></i> Instant Preview</span>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Canvas / Workspace Area -->
+        <div class="flex-1 flex flex-col items-center justify-center p-4 lg:p-8 relative bg-slate-950/40 overflow-hidden">
+            
+            <!-- Floating Image Info Badge -->
+            <div id="image-info-badge" class="absolute top-6 left-6 z-20 glass-panel px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 flex items-center space-x-3 hidden shadow-lg">
+                <span id="badge-filename" class="truncate max-w-[150px]">filename.jpg</span>
+                <span class="w-1 h-1 rounded-full bg-slate-500"></span>
+                <span id="badge-dimensions">0 x 0 px</span>
+            </div>
+
+
+
+            <!-- Floating Zoom Controls -->
+            <div id="zoom-controls" class="absolute bottom-6 right-6 z-20 glass-panel p-1.5 rounded-2xl flex items-center space-x-1 hidden shadow-xl border border-slate-700/50">
+                <button onclick="zoomCanvas(-0.1)" class="w-9 h-9 rounded-xl hover:bg-slate-700/60 text-slate-300 flex items-center justify-center transition-all" title="Zoom Out"><i class="fas fa-magnifying-glass-minus text-sm"></i></button>
+                <span id="zoom-level-label" class="text-xs font-semibold px-2 text-slate-300 min-w-[48px] text-center">100%</span>
+                <button onclick="zoomCanvas(0.1)" class="w-9 h-9 rounded-xl hover:bg-slate-700/60 text-slate-300 flex items-center justify-center transition-all" title="Zoom In"><i class="fas fa-magnifying-glass-plus text-sm"></i></button>
+                <button onclick="resetZoom()" class="w-9 h-9 rounded-xl hover:bg-slate-700/60 text-slate-300 flex items-center justify-center transition-all" title="Fit to Screen"><i class="fas fa-expand text-sm"></i></button>
+            </div>
+
+
+
+            <!-- Main Image Wrapper Container -->
+            <div id="canvas-container" class="relative max-w-full max-h-full flex items-center justify-center overflow-hidden rounded-2xl shadow-2xl border border-slate-800/80 bg-slate-900/50">
+                <img id="target-image" src="" alt="Workspace Image" class="max-h-[70vh] lg:max-h-[78vh] object-contain block transition-transform duration-75 select-none" crossorigin="anonymous">
+            </div>
+        </div>
+
+
+
+        <!-- Sidebar / Tools Panel -->
+        <aside class="w-full lg:w-96 glass-panel border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col z-20 shadow-2xl">
+            
+            <!-- Tool Tabs Navigation -->
+            <div class="flex items-center justify-around border-b border-slate-800 p-2 bg-dark-900/40">
+                <button onclick="switchTab('adjust')" id="tab-btn-adjust" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center space-y-1 text-indigo-400 bg-indigo-500/10">
+                    <i class="fas fa-sliders text-sm"></i>
+                    <span>Adjust</span>
+                </button>
+                <button onclick="switchTab('crop')" id="tab-btn-crop" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-slate-200">
+                    <i class="fas fa-crop text-sm"></i>
+                    <span>Crop</span>
+                </button>
+                <button onclick="switchTab('resize')" id="tab-btn-resize" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-slate-200">
+                    <i class="fas fa-expand text-sm"></i>
+                    <span>Resize</span>
+                </button>
+                <button onclick="switchTab('filters')" id="tab-btn-filters" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-slate-200">
+                    <i class="fas fa-wand-magic text-sm"></i>
+                    <span>Filters</span>
+                </button>
+            </div>
+
+
+
+            <!-- Tab Content Area -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+
+
+                <!-- 1. ADJUSTMENTS TAB CONTENT -->
+                <div id="tab-content-adjust" class="space-y-5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center"><i class="fas fa-palette mr-2 text-indigo-400"></i> Basic Adjustments</h3>
+                        <button onclick="resetAdjustments()" class="text-xs text-indigo-400 hover:underline">Reset</button>
+                    </div>
+
+
+
+                    <!-- Rotation & Flip controls -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="rotateImage(90)" class="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl text-slate-300 text-xs font-medium flex flex-col items-center justify-center space-y-1 border border-slate-700/60 transition-all" title="Rotate 90° CW">
+                            <i class="fas fa-rotate-right"></i>
+                            <span>Rotate</span>
+                        </button>
+                        <button onclick="flipImage('h')" class="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl text-slate-300 text-xs font-medium flex flex-col items-center justify-center space-y-1 border border-slate-700/60 transition-all" title="Flip Horizontal">
+                            <i class="fas fa-arrows-alt-h"></i>
+                            <span>Flip H</span>
+                        </button>
+                        <button onclick="flipImage('v')" class="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl text-slate-300 text-xs font-medium flex flex-col items-center justify-center space-y-1 border border-slate-700/60 transition-all" title="Flip Vertical">
+                            <i class="fas fa-arrows-alt-v"></i>
+                            <span>Flip V</span>
+                        </button>
+                        <button onclick="invertColors()" class="p-2.5 bg-slate-800/80 hover:bg-slate-700 rounded-xl text-slate-300 text-xs font-medium flex flex-col items-center justify-center space-y-1 border border-slate-700/60 transition-all" title="Invert Colors">
+                            <i class="fas fa-circle-half-stroke"></i>
+                            <span>Invert</span>
+                        </button>
+                    </div>
+
+
+
+                    <div class="space-y-4 pt-2">
+                        <!-- Brightness Slider -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-300">
+                                <span>Brightness</span>
+                                <span id="val-brightness">100%</span>
+                            </div>
+                            <input type="range" id="range-brightness" min="0" max="200" value="100" oninput="applyFilters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+
+
+                        <!-- Contrast Slider -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-300">
+                                <span>Contrast</span>
+                                <span id="val-contrast">100%</span>
+                            </div>
+                            <input type="range" id="range-contrast" min="0" max="200" value="100" oninput="applyFilters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+
+
+                        <!-- Saturation Slider -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-300">
+                                <span>Saturation</span>
+                                <span id="val-saturation">100%</span>
+                            </div>
+                            <input type="range" id="range-saturation" min="0" max="200" value="100" oninput="applyFilters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+
+
+                        <!-- Blur Slider -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-300">
+                                <span>Blur</span>
+                                <span id="val-blur">0px</span>
+                            </div>
+                            <input type="range" id="range-blur" min="0" max="20" value="0" oninput="applyFilters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+
+
+                        <!-- Grayscale Slider -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-300">
+                                <span>Grayscale</span>
+                                <span id="val-grayscale">0%</span>
+                            </div>
+                            <input type="range" id="range-grayscale" min="0" max="100" value="0" oninput="applyFilters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+
+
+                        <!-- Sepia Slider -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-300">
+                                <span>Sepia</span>
+                                <span id="val-sepia">0%</span>
+                            </div>
+                            <input type="range" id="range-sepia" min="0" max="100" value="0" oninput="applyFilters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- 2. CROP TAB CONTENT -->
+                <div id="tab-content-crop" class="space-y-5 hidden">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center"><i class="fas fa-crop mr-2 text-indigo-400"></i> Crop Image</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Select an aspect ratio preset or adjust the crop box freely on the image.</p>
+
+
+
+                    <!-- Aspect Ratio Presets -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setCropAspect(NaN)" class="crop-preset-btn px-3 py-2 bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 rounded-xl text-xs font-semibold transition-all">Free</button>
+                        <button onclick="setCropAspect(1)" class="crop-preset-btn px-3 py-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition-all">1:1 Square</button>
+                        <button onclick="setCropAspect(4/3)" class="crop-preset-btn px-3 py-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition-all">4:3</button>
+                        <button onclick="setCropAspect(16/9)" class="crop-preset-btn px-3 py-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition-all">16:9</button>
+                        <button onclick="setCropAspect(3/2)" class="crop-preset-btn px-3 py-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition-all">3:2</button>
+                        <button onclick="setCropAspect(2/3)" class="crop-preset-btn px-3 py-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition-all">2:3</button>
+                    </div>
+
+
+
+                    <!-- Crop Action Buttons -->
+                    <div class="pt-4 flex space-x-3">
+                        <button onclick="executeCrop()" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2">
+                            <i class="fas fa-check"></i>
+                            <span>Apply Crop</span>
+                        </button>
+                        <button onclick="cancelCrop()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-medium border border-slate-700 transition-all">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+
+
+
+                <!-- 3. RESIZE TAB CONTENT -->
+                <div id="tab-content-resize" class="space-y-5 hidden">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center"><i class="fas fa-expand mr-2 text-indigo-400"></i> Resize Image</h3>
+                    </div>
+                    <p class="text-xs text-slate-400">Specify custom dimensions in pixels for width and height.</p>
+
+
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1.5">Width (px)</label>
+                            <input type="number" id="resize-width" oninput="handleResizeInput('w')" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition-all">
+                        </div>
+
+
+
+                        <!-- Aspect Ratio Lock Toggle -->
+                        <div class="flex justify-center">
+                            <button id="btn-lock-aspect" onclick="toggleAspectRatioLock()" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 flex items-center justify-center transition-all shadow-sm" title="Lock Aspect Ratio">
+                                <i id="lock-icon" class="fas fa-lock text-sm"></i>
+                            </button>
+                        </div>
+
+
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1.5">Height (px)</label>
+                            <input type="number" id="resize-height" oninput="handleResizeInput('h')" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition-all">
+                        </div>
+
+
+
+                        <button onclick="executeResize()" class="w-full mt-2 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2">
+                            <i class="fas fa-check"></i>
+                            <span>Apply Resize</span>
+                        </button>
+                    </div>
+                </div>
+
+
+
+                <!-- 4. FILTERS TAB CONTENT -->
+                <div id="tab-content-filters" class="space-y-5 hidden">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center"><i class="fas fa-wand-magic mr-2 text-indigo-400"></i> Presets & FX</h3>
+                        <button onclick="resetFilters()" class="text-xs text-indigo-400 hover:underline">Reset</button>
+                    </div>
+                    <p class="text-xs text-slate-400">Apply instant professional color grading presets.</p>
+
+
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="applyPreset('normal')" class="p-3 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 rounded-xl text-left transition-all group">
+                            <div class="w-full h-12 bg-slate-900 rounded-lg mb-2 flex items-center justify-center text-xs font-semibold text-slate-300">Normal</div>
+                            <span class="text-xs font-medium text-slate-200 group-hover:text-indigo-400">Original</span>
+                        </button>
+                        <button onclick="applyPreset('vintage')" class="p-3 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 rounded-xl text-left transition-all group">
+                            <div class="w-full h-12 bg-amber-900/30 border border-amber-500/20 rounded-lg mb-2 flex items-center justify-center text-xs font-semibold text-amber-300">Vintage</div>
+                            <span class="text-xs font-medium text-slate-200 group-hover:text-indigo-400">Warm Sepia</span>
+                        </button>
+                        <button onclick="applyPreset('cyberpunk')" class="p-3 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 rounded-xl text-left transition-all group">
+                            <div class="w-full h-12 bg-indigo-900/40 border border-indigo-500/20 rounded-lg mb-2 flex items-center justify-center text-xs font-semibold text-indigo-300">Cyber</div>
+                            <span class="text-xs font-medium text-slate-200 group-hover:text-indigo-400">Neon Vibe</span>
+                        </button>
+                        <button onclick="applyPreset('noir')" class="p-3 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 rounded-xl text-left transition-all group">
+                            <div class="w-full h-12 bg-slate-800 border border-slate-600 rounded-lg mb-2 flex items-center justify-center text-xs font-semibold text-slate-200">Noir</div>
+                            <span class="text-xs font-medium text-slate-200 group-hover:text-indigo-400">High Contrast</span>
+                        </button>
+                    </div>
+                </div>
+
+
+
+            </div>
+        </aside>
+    </main>
+
+
+
+    <!-- Export Modal -->
+    <div id="export-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden transition-all opacity-0">
+        <div class="glass-panel w-full max-w-md p-6 rounded-3xl shadow-2xl border border-slate-700 space-y-6 transform scale-95 transition-all" id="export-modal-card">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-100 flex items-center"><i class="fas fa-download mr-2.5 text-indigo-400"></i> Export Image</h3>
+                <button onclick="closeExportModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all"><i class="fas fa-xmark"></i></button>
+            </div>
+
+
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">File Name</label>
+                    <input type="text" id="export-filename" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition-all" value="edited-image">
+                </div>
+
+
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Format</label>
+                        <select id="export-format" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition-all">
+                            <option value="image/jpeg">JPEG (Smaller Size)</option>
+                            <option value="image/png" selected>PNG (Lossless)</option>
+                            <option value="image/webp">WebP (Modern)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Quality (<span id="quality-val">90</span>%)</label>
+                        <input type="range" id="export-quality" min="10" max="100" value="90" oninput="document.getElementById('quality-val').innerText = this.value" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer mt-3">
+                    </div>
+                </div>
+            </div>
+
+
+
+            <div class="flex space-x-3 pt-2">
+                <button onclick="closeExportModal()" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-semibold border border-slate-700 transition-all">Cancel</button>
+                <button onclick="triggerDownload()" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2">
+                    <i class="fas fa-download"></i>
+                    <span>Download</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Application Script Logic -->
+    <script>
+        // State Variables
+        let originalFile = null;
+        let currentImageSrc = null;
+        let currentFileName = "image";
+        let originalWidth = 0;
+        let originalHeight = 0;
+        let cropper = null;
+        let activeTab = 'adjust';
+        let zoomLevel = 1;
+        let rotationDegree = 0;
+        let flipHState = 1;
+        let flipVState = 1;
+        let aspectRatioLocked = true;
+
+
+
+        // Toast Notification Function
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+
+
+            msgEl.innerText = message;
+            if(type === 'success') {
+                iconEl.className = 'fas fa-check-circle text-emerald-400';
+            } else if(type === 'error') {
+                iconEl.className = 'fas fa-triangle-exclamation text-rose-400';
+            } else {
+                iconEl.className = 'fas fa-info-circle text-indigo-400';
+            }
+
+
+
+            toast.classList.remove('translate-y-[-200%]', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-[-200%]', 'opacity-0');
+            }, 3000);
+        }
+
+
+
+        // Trigger Hidden File Selector
+        function triggerFileInput() {
+            document.getElementById('file-input').click();
+        }
+
+
+
+        // Handle Drag & Drop
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-area').classList.add('border-indigo-500', 'bg-dark-800');
+        }
+
+
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-area').classList.remove('border-indigo-500', 'bg-dark-800');
+        }
+
+
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-area').classList.remove('border-indigo-500', 'bg-dark-800');
+            const files = e.dataTransfer.files;
+            if (files && files.length > 0) {
+                loadImageFromFile(files[0]);
+            }
+        }
+
+
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                loadImageFromFile(files[0]);
+            }
+        }
+
+
+
+        // Load Image File into Workspace
+        function loadImageFromFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('Please upload a valid image file.', 'error');
+                return;
+            }
+
+
+
+            originalFile = file;
+            currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || 'image';
+            document.getElementById('export-filename').value = currentFileName + '-edited';
+
+
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                currentImageSrc = event.target.result;
+                const img = new Image();
+                img.onload = function() {
+                    originalWidth = img.naturalWidth;
+                    originalHeight = img.naturalHeight;
+
+
+
+                    // Update UI elements
+                    document.getElementById('target-image').src = currentImageSrc;
+                    document.getElementById('badge-filename').innerText = file.name;
+                    document.getElementById('badge-dimensions').innerText = `${originalWidth} x ${originalHeight} px`;
+                    
+                    document.getElementById('dropzone-view').classList.add('opacity-0', 'pointer-events-none');
+                    document.getElementById('image-info-badge').classList.remove('hidden');
+                    document.getElementById('zoom-controls').classList.remove('hidden');
+                    document.getElementById('btn-reset').disabled = false;
+                    document.getElementById('btn-download').disabled = false;
+
+
+
+                    // Init resize inputs
+                    document.getElementById('resize-width').value = originalWidth;
+                    document.getElementById('resize-height').value = originalHeight;
+
+
+
+                    resetAdjustments();
+                    showToast('Image loaded successfully!', 'success');
+                };
+                img.src = currentImageSrc;
+            };
+            reader.readAsDataURL(file);
+        }
+
+
+
+        // Tab Switching Logic
+        function switchTab(tabName) {
+            if (!currentImageSrc) {
+                showToast('Please open an image first.', 'error');
+                return;
+            }
+
+
+
+            activeTab = tabName;
+            const tabs = ['adjust', 'crop', 'resize', 'filters'];
+            
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (t === tabName) {
+                    btn.className = "flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center space-y-1 text-indigo-400 bg-indigo-500/10";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center space-y-1 text-slate-400 hover:text-slate-200";
+                    content.classList.add('hidden');
+                }
+            });
+
+
+
+            // Handle Cropper initialization when entering/leaving crop tab
+            if (tabName === 'crop') {
+                initCropper();
+            } else {
+                destroyCropper();
+            }
+        }
+
+
+
+        // Cropper.js Integration
+        function initCropper() {
+            if (cropper) return;
+            const imageEl = document.getElementById('target-image');
+            cropper = new Cropper(imageEl, {
+                viewMode: 1,
+                dragMode: 'crop',
+                aspectRatio: NaN,
+                autoCropArea: 0.8,
+                responsive: true,
+                restore: true,
+                guides: true,
+                center: true,
+                highlight: true,
+                cropBoxMovable: true,
+                cropBoxResizable: true,
+                toggleDragModeOnDblclick: false,
+            });
+        }
+
+
+
+        function destroyCropper() {
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+        }
+
+
+
+        function setCropAspect(ratio) {
+            if (cropper) {
+                cropper.setAspectRatio(ratio);
+                showToast(`Aspect ratio set`);
+            }
+        }
+
+
+
+        function executeCrop() {
+            if (!cropper) return;
+            const canvas = cropper.getCroppedCanvas();
+            if (canvas) {
+                currentImageSrc = canvas.toDataURL('image/png');
+                const img = new Image();
+                img.onload = function() {
+                    originalWidth = img.naturalWidth;
+                    originalHeight = img.naturalHeight;
+                    document.getElementById('target-image').src = currentImageSrc;
+                    document.getElementById('badge-dimensions').innerText = `${originalWidth} x ${originalHeight} px`;
+                    document.getElementById('resize-width').value = originalWidth;
+                    document.getElementById('resize-height').value = originalHeight;
+                    
+                    destroyCropper();
+                    switchTab('adjust');
+                    showToast('Image cropped successfully!', 'success');
+                };
+                img.src = currentImageSrc;
+            }
+        }
+
+
+
+        function cancelCrop() {
+            destroyCropper();
+            switchTab('adjust');
+        }
+
+
+
+        // Apply Filters and Adjustments
+        function applyFilters() {
+            const b = document.getElementById('range-brightness').value;
+            const c = document.getElementById('range-contrast').value;
+            const s = document.getElementById('range-saturation').value;
+            const blur = document.getElementById('range-blur').value;
+            const g = document.getElementById('range-grayscale').value;
+            const sep = document.getElementById('range-sepia').value;
+
+
+
+            document.getElementById('val-brightness').innerText = b + '%';
+            document.getElementById('val-contrast').innerText = c + '%';
+            document.getElementById('val-saturation').innerText = s + '%';
+            document.getElementById('val-blur').innerText = blur + 'px';
+            document.getElementById('val-grayscale').innerText = g + '%';
+            document.getElementById('val-sepia').innerText = sep + '%';
+
+
+
+            const filterString = `brightness(${b}%) contrast(${c}%) saturate(${s}%) blur(${blur}px) grayscale(${g}%) sepia(${sep}%)`;
+            const transformString = `rotate(${rotationDegree}deg) scaleX(${flipHState}) scaleY(${flipVState})`;
+
+
+
+            const imgEl = document.getElementById('target-image');
+            imgEl.style.filter = filterString;
+            imgEl.style.transform = transformString;
+        }
+
+
+
+        function resetAdjustments() {
+            document.getElementById('range-brightness').value = 100;
+            document.getElementById('range-contrast').value = 100;
+            document.getElementById('range-saturation').value = 100;
+            document.getElementById('range-blur').value = 0;
+            document.getElementById('range-grayscale').value = 0;
+            document.getElementById('range-sepia').value = 0;
+            rotationDegree = 0;
+            flipHState = 1;
+            flipVState = 1;
+            applyFilters();
+            showToast('Adjustments reset');
+        }
+
+
+
+        function resetFilters() {
+            resetAdjustments();
+        }
+
+
+
+        // Rotation & Flips
+        function rotateImage(deg) {
+            rotationDegree = (rotationDegree + deg) % 360;
+            applyFilters();
+            showToast(`Rotated ${rotationDegree}°`);
+        }
+
+
+
+        function flipImage(axis) {
+            if (axis === 'h') {
+                flipHState *= -1;
+                showToast('Flipped horizontally');
+            } else {
+                flipVState *= -1;
+                showToast('Flipped vertically');
+            }
+            applyFilters();
+        }
+
+
+
+        function invertColors() {
+            const imgEl = document.getElementById('target-image');
+            const currentFilter = imgEl.style.filter;
+            if(currentFilter.includes('invert(100%)')) {
+                imgEl.style.filter = currentFilter.replace('invert(100%)', 'invert(0%)');
+                showToast('Invert disabled');
+            } else {
+                imgEl.style.filter = currentFilter + ' invert(100%)';
+                showToast('Colors inverted', 'success');
+            }
+        }
+
+
+
+        // Preset FX Filters
+        function applyPreset(presetName) {
+            resetAdjustments();
+            if (presetName === 'vintage') {
+                document.getElementById('range-sepia').value = 70;
+                document.getElementById('range-contrast').value = 120;
+                document.getElementById('range-brightness').value = 95;
+            } else if (presetName === 'cyberpunk') {
+                document.getElementById('range-saturation').value = 160;
+                document.getElementById('range-contrast').value = 130;
+                document.getElementById('range-brightness').value = 110;
+            } else if (presetName === 'noir') {
+                document.getElementById('range-grayscale').value = 100;
+                document.getElementById('range-contrast').value = 160;
+                document.getElementById('range-brightness').value = 90;
+            }
+            applyFilters();
+            showToast(`Applied ${presetName} preset`, 'success');
+        }
+
+
+
+        // Resize Logic
+        function toggleAspectRatioLock() {
+            aspectRatioLocked = !aspectRatioLocked;
+            const icon = document.getElementById('lock-icon');
+            const btn = document.getElementById('btn-lock-aspect');
+            if (aspectRatioLocked) {
+                icon.className = 'fas fa-lock text-sm';
+                btn.classList.add('text-indigo-400');
+                showToast('Aspect ratio locked');
+            } else {
+                icon.className = 'fas fa-lock-open text-sm';
+                btn.classList.remove('text-indigo-400');
+                showToast('Aspect ratio unlocked');
+            }
+        }
+
+
+
+        function handleResizeInput(changed) {
+            if (!aspectRatioLocked || originalWidth === 0 || originalHeight === 0) return;
+            const ratio = originalWidth / originalHeight;
+            if (changed === 'w') {
+                const w = document.getElementById('resize-width').value;
+                document.getElementById('resize-height').value = Math.round(w / ratio);
+            } else {
+                const h = document.getElementById('resize-height').value;
+                document.getElementById('resize-width').value = Math.round(h * ratio);
+            }
+        }
+
+
+
+        function executeResize() {
+            const w = parseInt(document.getElementById('resize-width').value);
+            const h = parseInt(document.getElementById('resize-height').value);
+
+
+
+            if (!w || !h || w <= 0 || h <= 0) {
+                showToast('Please enter valid dimensions.', 'error');
+                return;
+            }
+
+
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.onload = function() {
+                ctx.drawImage(img, 0, 0, w, h);
+                currentImageSrc = canvas.toDataURL('image/png');
+                
+                const loadedImg = new Image();
+                loadedImg.onload = function() {
+                    originalWidth = loadedImg.naturalWidth;
+                    originalHeight = loadedImg.naturalHeight;
+                    document.getElementById('target-image').src = currentImageSrc;
+                    document.getElementById('badge-dimensions').innerText = `${originalWidth} x ${originalHeight} px`;
+                    resetAdjustments();
+                    switchTab('adjust');
+                    showToast(`Image resized to ${w}x${h}px`, 'success');
+                };
+                loadedImg.src = currentImageSrc;
+            };
+            img.src = document.getElementById('target-image').src;
+        }
+
+
+
+        // Zoom & Pan Controls
+        function zoomCanvas(amount) {
+            zoomLevel = Math.max(0.2, Math.min(4, zoomLevel + amount));
+            updateZoomTransform();
+        }
+
+
+
+        function resetZoom() {
+            zoomLevel = 1;
+            updateZoomTransform();
+            showToast('Zoom reset');
+        }
+
+
+
+        function updateZoomTransform() {
+            const imgEl = document.getElementById('target-image');
+            imgEl.style.transform = `scale(${zoomLevel})`;
+            document.getElementById('zoom-level-label').innerText = Math.round(zoomLevel * 100) + '%';
+        }
+
+
+
+        // Reset All Changes
+        function resetAllChanges() {
+            if (!originalFile) return;
+            loadImageFromFile(originalFile);
+            showToast('All changes reset to original');
+        }
+
+
+
+        // Export Modal & Download
+        function openExportModal() {
+            if (!currentImageSrc) return;
+            const modal = document.getElementById('export-modal');
+            const card = document.getElementById('export-modal-card');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            }, 10);
+        }
+
+
+
+        function closeExportModal() {
+            const modal = document.getElementById('export-modal');
+            const card = document.getElementById('export-modal-card');
+            modal.classList.add('opacity-0');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+
+
+
+        function triggerDownload() {
+            const filename = document.getElementById('export-filename').value || 'edited-image';
+            const format = document.getElementById('export-format').value;
+            const quality = parseInt(document.getElementById('export-quality').value) / 100;
+
+
+
+            const canvas = document.createElement('canvas');
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                const ctx = canvas.getContext('2d');
+
+
+
+                // Apply active filters on export canvas
+                ctx.filter = document.getElementById('target-image').style.filter;
+                ctx.drawImage(img, 0, 0);
+
+
+
+                const dataUrl = canvas.toDataURL(format, quality);
+                const ext = format.split('/')[1];
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = `${filename}.${ext}`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+
+
+                closeExportModal();
+                showToast('Image exported successfully!', 'success');
+            };
+            img.src = currentImageSrc;
+        }
+    </script>
+</body>
+</html>
